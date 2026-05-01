@@ -23,7 +23,7 @@ fn keymap_global_bindings_dashboard() {
 
     assert_eq!(km.resolve(v, k(KeyCode::Char('q'))), Some(Action::Quit));
     assert_eq!(km.resolve(v, kc(KeyCode::Char('c'))), Some(Action::Quit));
-    assert_eq!(km.resolve(v, k(KeyCode::Char('?'))), Some(Action::Help));
+    assert_eq!(km.resolve(v, k(KeyCode::Char('?'))), Some(Action::ShowHelp));
     assert_eq!(km.resolve(v, k(KeyCode::Tab)), Some(Action::NextProject));
     assert_eq!(
         km.resolve(v, k(KeyCode::BackTab)),
@@ -41,10 +41,7 @@ fn keymap_global_bindings_dashboard() {
         km.resolve(v, k(KeyCode::Char('3'))),
         Some(Action::SwitchView(View::Alerts))
     );
-    assert_eq!(
-        km.resolve(v, k(KeyCode::Char('4'))),
-        Some(Action::SwitchView(View::Help))
-    );
+    assert_eq!(km.resolve(v, k(KeyCode::Char('4'))), Some(Action::ShowHelp));
 }
 
 #[test]
