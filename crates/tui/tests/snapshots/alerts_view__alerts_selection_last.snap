@@ -1,0 +1,24 @@
+---
+source: crates/tui/tests/alerts_view.rs
+expression: render_to_string(&mut state)
+---
+ 3 active │ 1 snoozed │ 1 acked (24h)                                                               
+Filter: [all] [stuck] [blocked] [stale-pr] [blowout] [scope-creep]                                  
+Sort:   [age ▼] [severity] [project]                                                                
+● [stale-pr]   PRJ        carol    144h   Fix login bug                                             
+● [stuck]      PRJ        alice    120h   Refactor auth flow                                        
+● [blowout]    PRJ        bob      12h    Implement export                                          
+✓ [acked-rule] PRJ        eve      acked  Acked alert                                               
+◐ [snoozed-rule] PRJ        dave     snoozed Snoozed alert                                          
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Selected: PRJ-1500 │ s snooze │ a ack │ Enter open in browser │ / filter

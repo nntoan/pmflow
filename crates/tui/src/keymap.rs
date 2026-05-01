@@ -33,6 +33,9 @@ pub enum Action {
     SnoozePrompt,
     Ack,
     OpenInBrowser,
+    CycleSort,
+    FilterInput,
+    FilterChip(u8),
 }
 
 /// The keymap. Exhaustive match on `(View, KeyEvent)` → `Action`.
@@ -120,7 +123,13 @@ fn resolve_alerts(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('k') | KeyCode::Up => Some(Action::ScrollUp),
         KeyCode::Char('s') => Some(Action::SnoozePrompt),
         KeyCode::Char('a') => Some(Action::Ack),
+        KeyCode::Char('o') => Some(Action::CycleSort),
+        KeyCode::Char('f') => Some(Action::FilterInput),
         KeyCode::Enter => Some(Action::OpenInBrowser),
+        KeyCode::Char(c) if c.is_ascii_digit() => {
+            let n = c.to_digit(10).unwrap() as u8;
+            Some(Action::FilterChip(n))
+        }
         _ => None,
     }
 }

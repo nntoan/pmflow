@@ -46,6 +46,8 @@ pub enum HitTarget {
     Zone(ZoneId),
     /// Alerts view: row index in the visible alert list.
     AlertRow(usize),
+    /// Filter chip by index
+    FilterChip(u8),
     /// Clickable URL inside chat scrollback.
     ChatLink(String),
     /// Background of the chat scrollback area — used to translate
@@ -140,6 +142,7 @@ fn target_to_outcome_click(target: &HitTarget) -> MouseOutcome {
         }
         HitTarget::Zone(_) => MouseOutcome::Action(Action::FocusNext),
         HitTarget::AlertRow(_) => MouseOutcome::Action(Action::Drill),
+        HitTarget::FilterChip(idx) => MouseOutcome::Action(Action::FilterChip(*idx)),
         HitTarget::ChatLink(url) => MouseOutcome::OpenUrl(url.clone()),
         HitTarget::ChatScrollback => MouseOutcome::Action(Action::ScrollDown),
     }

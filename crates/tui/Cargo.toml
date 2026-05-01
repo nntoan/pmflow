@@ -41,9 +41,11 @@ pmflow-cache = { version = "0.1.0", path = "../cache" }
 pmflow-orchestrator = { version = "0.1.0", path = "../orchestrator" }
 schemars = { workspace = true }
 chrono.workspace = true
-whoami = "2.1.2"
+whoami = "1.0.0"
 open = "5.3.4"
 tui-textarea = "0.4.0"
+tui-input = "0.9"
+pmflow-alerts = { version = "0.1.0", path = "../alerts" }
 
 [dev-dependencies]
 tempfile = { workspace = true }
