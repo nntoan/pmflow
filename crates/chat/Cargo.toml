@@ -8,3 +8,24 @@ authors.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+futures = { workspace = true }
+pmflow-cache = { path = "../cache" }
+pmflow-common = { path = "../common" }
+pmflow-domain = { path = "../domain" }
+pmflow-bitbucket_client = { path = "../bitbucket_client" }
+pmflow-confluence_client = { path = "../confluence_client" }
+pmflow-jira_client = { path = "../jira_client" }
+pmflow-llm = { path = "../llm" }
+pmflow-orchestrator = { path = "../orchestrator" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

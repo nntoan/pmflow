@@ -2349,6 +2349,27 @@ dependencies = [
 [[package]]
 name = "pmflow-chat"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "futures",
+ "pmflow-bitbucket_client",
+ "pmflow-cache",
+ "pmflow-common",
+ "pmflow-confluence_client",
+ "pmflow-domain",
+ "pmflow-jira_client",
+ "pmflow-llm",
+ "pmflow-orchestrator",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "url",
+]
 
 [[package]]
 name = "pmflow-common"
