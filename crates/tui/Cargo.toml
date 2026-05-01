@@ -18,6 +18,8 @@ path = "src/main.rs"
 [dependencies]
 pmflow-common = { path = "../common" }
 pmflow-jira_client = { path = "../jira_client" }
+pmflow-plugins = { path = "../plugins" }
+pmflow-domain = { path = "../domain" }
 clap = { workspace = true }
 dialoguer = { workspace = true }
 rpassword = { workspace = true }
@@ -32,12 +34,14 @@ dirs = { workspace = true }
 tracing = { workspace = true }
 reqwest = { workspace = true }
 keyring = { workspace = true }
-ratatui.workspace = true
-crossterm.workspace = true
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+mlua = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
 wiremock = { workspace = true }
 assert_cmd = { workspace = true }
+insta = { workspace = true }
 predicates = { workspace = true }
 tokio = { workspace = true }
