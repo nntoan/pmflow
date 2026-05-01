@@ -1,0 +1,11 @@
+# minimal.yaml
+# Smallest valid pmflow config
+jira:
+  base_url: "https://your-domain.atlassian.net"
+  project_key: "PROJ"
+bitbucket:
+  base_url: "https://api.bitbucket.org"
+  workspace: "your-workspace"
+llm:
+  provider: "openai"
+  model: "gpt-4"
