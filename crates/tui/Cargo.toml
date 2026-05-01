@@ -7,8 +7,34 @@ repository.workspace = true
 authors.workspace = true
 rust-version.workspace = true
 
-[dependencies]
+[lib]
+name = "pmflow_tui"
+path = "src/lib.rs"
 
 [[bin]]
 name = "pmflow"
 path = "src/main.rs"
+
+[dependencies]
+pmflow-common = { path = "../common" }
+clap = { workspace = true }
+dialoguer = { workspace = true }
+rpassword = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+serde_json = { workspace = true }
+url = { workspace = true }
+dirs = { workspace = true }
+tracing = { workspace = true }
+reqwest = { workspace = true }
+keyring = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+wiremock = { workspace = true }
+assert_cmd = { workspace = true }
+predicates = { workspace = true }
+tokio = { workspace = true }
