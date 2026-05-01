@@ -97,8 +97,8 @@ async fn extension_points_widget_round_trip_and_render_spec_parses() {
     }
 }
 
-#[test]
-fn extension_points_hook_round_trip_all_events() {
+#[tokio::test]
+async fn extension_points_hook_round_trip_all_events() {
     for kind in HookEventKind::ALL {
         let dir = common::plugin_dir();
         common::write_plugin(
