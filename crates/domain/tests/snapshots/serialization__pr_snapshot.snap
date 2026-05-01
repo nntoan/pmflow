@@ -1,0 +1,28 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: sample_pr()
+---
+{
+  "id": 99,
+  "repo": "org/repo",
+  "title": "Add feature X",
+  "state": "open",
+  "author": "alice",
+  "source": {
+    "repo": "org/repo",
+    "branch": "feature/x",
+    "commitHash": "abc123"
+  },
+  "target": {
+    "repo": "org/repo",
+    "branch": "main",
+    "commitHash": null
+  },
+  "linkedTickets": [
+    "PROJ-123"
+  ],
+  "reviews": [],
+  "createdAt": "2024-03-01T00:00:00Z",
+  "updatedAt": "2024-03-02T00:00:00Z",
+  "lastActivityAt": "2024-03-02T00:00:00Z"
+}

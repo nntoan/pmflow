@@ -1,0 +1,24 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: issue
+---
+{
+  "key": "PROJ-123",
+  "projectKey": "PROJ",
+  "summary": "Fix the thing",
+  "status": "inProgress",
+  "issueType": "bug",
+  "priority": "major",
+  "resolution": null,
+  "assignee": "alice",
+  "reporter": "bob",
+  "sprintId": 42,
+  "storyPoints": 3.0,
+  "originalEstimateHours": 8.0,
+  "timeSpentHours": 2.5,
+  "labels": [
+    "backend"
+  ],
+  "createdAt": "2024-01-10T00:00:00Z",
+  "updatedAt": "2024-01-15T00:00:00Z"
+}

@@ -1,0 +1,16 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: sample_defect()
+---
+{
+  "key": "PROJ-456",
+  "projectKey": "PROJ",
+  "summary": "Crash on login",
+  "status": "toDo",
+  "severity": "critical",
+  "assignee": null,
+  "reporter": "qa",
+  "sprintId": null,
+  "createdAt": "2024-02-01T00:00:00Z",
+  "updatedAt": "2024-02-02T00:00:00Z"
+}
