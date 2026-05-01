@@ -7,5 +7,6 @@ pmflow-confluence_client
 pmflow-domain
 pmflow-jira_client
 pmflow-llm
+pmflow_orchestrator
 pmflow-plugins
 pmflow-tui
