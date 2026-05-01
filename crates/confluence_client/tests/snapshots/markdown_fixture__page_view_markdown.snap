@@ -2,19 +2,17 @@
 source: crates/confluence_client/tests/markdown_fixture.rs
 expression: md
 ---
-Getting Started
-==========
+# Getting Started
 
 Welcome to **pmflow**. This is a *pre-alpha* tool.
 
-Installation
-----------
+## Installation
 
-```
+```bash
 cargo install pmflow-tui
 ```
 
 See the [GitHub repo](https://github.com/nntoan/pmflow) for more.
 
-* Feature A
-* Feature B
+*   Feature A
+*   Feature B
