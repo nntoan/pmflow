@@ -56,3 +56,32 @@ Internal communication occurs via `tokio::sync::mpsc` channels and `tokio::sync:
 
 - **MPSC**: Used for point-to-point commands (e.g., TUI requesting a manual refresh).
 - **Broadcast**: Used for system-wide notifications (e.g., "New Alert Triggered").
+
+## Hit-region pattern (TUI mouse support)
+
+Mouse routing in `pmflow-tui` uses a per-frame **hit-region table**
+rather than walking a widget tree. The pattern (`crates/tui/src/mouse.rs`,
+`crates/tui/tests/mouse.rs`) keeps mouse handling decoupled from the
+ratatui widgets, which compute their own `Rect`s during render.
+
+**Lifecycle (one render frame):**
+
+1. `AppState::begin_frame()` clears `hit_regions: Vec<HitRegion>`.
+2. While rendering, each interactive widget calls
+   `app.register_hit_region(rect, HitTarget::…)` with the `Rect` it
+   just laid out. Targets are `Tab(idx)`, `Zone(ZoneId)`,
+   `AlertRow(idx)`, `ChatLink(url)`, `ChatScrollback`.
+3. On a `crossterm::event::MouseEvent`,
+   `MouseDispatcher::dispatch(event, &hit_regions)` walks the regions
+   in **reverse** order — last-registered wins — and yields a
+   `MouseOutcome::Action(_)` (folded into the MVU `Msg` stream) or
+   `MouseOutcome::OpenUrl(_)` (stashed in `pending_open_url` and
+   drained by the runtime via `open::that`).
+4. `Shift+<anything>` events are explicitly **not** consumed so
+   terminals can deliver native text-selection (copy/paste) even with
+   mouse capture enabled.
+
+This sidesteps z-ordering bookkeeping (overlays just register later),
+keeps zone widgets independent of the mouse module, and lets tests
+exercise mouse logic by constructing `MouseEvent` values directly with
+no terminal init or render pass — see `crates/tui/tests/mouse.rs`.
