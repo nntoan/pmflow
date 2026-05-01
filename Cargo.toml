@@ -13,13 +13,15 @@ rust-version = "1.75"
 [workspace.dependencies]
 ratatui = "0.29"
 crossterm = "0.27"
+clap = { version = "4", features = ["derive"] }
+dialoguer = "0.11"
+rpassword = "7"
 tokio = { version = "1.40", features = ["full"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_yaml = "0.9"
 serde_json = "1.0"
 sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "chrono", "migrate"] }
-# TODO(T14): finalise plugin backend (mlua/luajit/rhai)
 mlua = { version = "0.10", features = ["lua54", "vendored"] }
 notify-rust = "4"
 notify = "6"
@@ -31,6 +33,8 @@ tracing-appender = "0.2"
 anyhow = "1"
 thiserror = "1"
 async-trait = "0.1"
+async-stream = "0.3"
+futures = "0.3"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
 insta = { version = "1", features = ["yaml", "json"] }
@@ -48,6 +52,9 @@ reqwest-middleware = "0.3"
 reqwest-retry = "0.6"
 once_cell = "1.20"
 regex = "1.11"
+html2md = "~0.2"
+tiktoken-rs = "~0.6"
+sha2 = "~0.10"
 
 [profile.release]
 opt-level = 3
