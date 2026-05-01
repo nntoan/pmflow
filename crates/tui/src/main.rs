@@ -2,7 +2,7 @@ mod cli;
 
 use anyhow::Result;
 use clap::Parser;
-use cli::{Cli, Commands, ConfigCommands};
+use cli::{Cli, Commands, ConfigCommands, FieldsCommands};
 use crossterm::{
     event::{self, DisableMouseCapture, EnableMouseCapture},
     execute,
@@ -23,10 +23,7 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        None => {
-            // TUI Mode
-            run_tui().await
-        }
+        None => run_tui().await,
         Some(Commands::Setup) => {
             let home = home_dir()?;
             setup::run_setup_interactive(home.clone())?;
@@ -50,7 +47,87 @@ async fn main() -> Result<()> {
                 Ok(())
             }
         },
+        Some(Commands::Fields(args)) => {
+            let cfg = pmflow_common::config::load_config(args.config.clone())?;
+            run_fields_cmd(args.command, &cfg, args.config).await
+        }
     }
+}
+
+async fn run_fields_cmd(
+    cmd: FieldsCommands,
+    cfg: &pmflow_common::config::Config,
+    config_path: Option<std::path::PathBuf>,
+) -> Result<()> {
+    use pmflow_common::secrets::KeyringStore;
+    use pmflow_jira_client::{build_discovered_map, merge_with_overrides, JiraClient};
+    use std::collections::HashMap;
+    use url::Url;
+
+    let base_url = Url::parse(&cfg.jira.base_url)
+        .map_err(|e| anyhow::anyhow!("invalid jira.base_url: {e}"))?;
+
+    let store = KeyringStore::new();
+    let client = JiraClient::from_secret_store(base_url, &store)?;
+
+    let raw_fields = client.list_fields().await?;
+    let discovered = build_discovered_map(&raw_fields);
+
+    let overrides: HashMap<String, String> = load_custom_field_overrides(config_path)?;
+    let effective = merge_with_overrides(discovered.clone(), &overrides);
+
+    match cmd {
+        FieldsCommands::List | FieldsCommands::Refresh => {
+            let label = match cmd {
+                FieldsCommands::Refresh => "Refreshed",
+                _ => "Discovered",
+            };
+            println!("{}:", label);
+            let mut disc_entries: Vec<_> = discovered.as_map().iter().collect();
+            disc_entries.sort_by_key(|(k, _)| k.as_str());
+            for (logical, jira_id) in &disc_entries {
+                println!("  {logical:<25} {jira_id}");
+            }
+            println!("\nEffective (after YAML overrides):");
+            let mut eff_entries: Vec<_> = effective.as_map().iter().collect();
+            eff_entries.sort_by_key(|(k, _)| k.as_str());
+            for (logical, jira_id) in &eff_entries {
+                println!("  {logical:<25} {jira_id}");
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn load_custom_field_overrides(
+    config_path: Option<std::path::PathBuf>,
+) -> Result<std::collections::HashMap<String, String>> {
+    let path = match config_path {
+        Some(p) => p,
+        None => return Ok(Default::default()),
+    };
+    if !path.exists() {
+        return Ok(Default::default());
+    }
+    let content = std::fs::read_to_string(&path)?;
+    let val: serde_yaml::Value = serde_yaml::from_str(&content)
+        .map_err(|e| anyhow::anyhow!("failed to parse config YAML: {e}"))?;
+    let overrides = val
+        .get("jira")
+        .and_then(|j| j.get("custom_fields"))
+        .and_then(|cf| cf.as_mapping())
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| {
+                    let key = k.as_str()?.to_string();
+                    let val = v.as_str()?.to_string();
+                    Some((key, val))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok(overrides)
 }
 
 async fn run_tui() -> Result<()> {

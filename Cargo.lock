@@ -2657,6 +2657,7 @@ dependencies = [
  "dirs",
  "keyring",
  "pmflow-common",
+ "pmflow-jira_client",
  "predicates",
  "ratatui",
  "reqwest",

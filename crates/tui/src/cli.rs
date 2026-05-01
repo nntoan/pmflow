@@ -1,10 +1,6 @@
-//! CLI argument structures for the `pmflow` binary.
-//!
-//! NOTE: This module is used before TUI initialisation; `println!` is safe here.
-
 use clap::{Parser, Subcommand};
+use std::path::PathBuf;
 
-/// pmflow — project management workflow tool
 #[derive(Debug, Parser)]
 #[command(
     name = "pmflow",
@@ -18,12 +14,10 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
-    /// Interactive setup wizard: credentials → keyring, config → ~/.config/pmflow/local.yaml
     Setup,
-    /// Run diagnostics and print a health-check table
     Doctor,
-    /// Config-related subcommands
     Config(ConfigArgs),
+    Fields(FieldsArgs),
 }
 
 #[derive(Debug, clap::Args)]
@@ -34,6 +28,20 @@ pub struct ConfigArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum ConfigCommands {
-    /// Print the JSON Schema for pmflow.yaml
     Schema,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct FieldsArgs {
+    #[arg(long, value_name = "FILE")]
+    pub config: Option<PathBuf>,
+
+    #[command(subcommand)]
+    pub command: FieldsCommands,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum FieldsCommands {
+    List,
+    Refresh,
 }

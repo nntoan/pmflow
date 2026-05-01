@@ -17,6 +17,7 @@ path = "src/main.rs"
 
 [dependencies]
 pmflow-common = { path = "../common" }
+pmflow-jira_client = { path = "../jira_client" }
 clap = { workspace = true }
 dialoguer = { workspace = true }
 rpassword = { workspace = true }
