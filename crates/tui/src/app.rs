@@ -1,5 +1,6 @@
 use crate::keymap::{Action, Keymap};
 use crate::mouse::{HitRegion, HitTarget, MouseDispatcher, MouseOutcome};
+use crate::state::chat_state::ChatState;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, MouseEvent};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
@@ -49,6 +50,7 @@ pub struct AppState {
     /// URL queued by a chat-link click; runtime drains via
     /// [`AppState::take_pending_open_url`] and invokes `open::that`.
     pub pending_open_url: Option<String>,
+    pub chat_state: ChatState<'static>,
 }
 
 impl Default for AppState {
@@ -66,6 +68,7 @@ impl AppState {
             mouse: MouseDispatcher::new(),
             hit_regions: Vec::new(),
             pending_open_url: None,
+            chat_state: ChatState::new(),
         }
     }
 
@@ -131,7 +134,7 @@ impl AppState {
 }
 
 /// Main render function (View in MVU).
-pub fn render(f: &mut Frame, app: &AppState) {
+pub fn render(f: &mut Frame, app: &mut AppState) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -151,15 +154,19 @@ pub fn render(f: &mut Frame, app: &AppState) {
     f.render_widget(header, chunks[0]);
 
     // Body (View router placeholder)
-    let body_text = match app.current_view {
-        View::Dashboard => "Dashboard View (T27-T30: Widgets pending)",
-        View::Chat => "Chat View (T31: pending)",
-        View::Alerts => "Alerts View (T32: pending)",
-        View::Help => "Help Overlay (T35: pending)",
-    };
-    let body =
-        Paragraph::new(body_text).block(Block::default().borders(Borders::ALL).title("Body"));
-    f.render_widget(body, chunks[1]);
+    if app.current_view == View::Chat {
+        crate::views::chat::render(f, chunks[1], &mut app.chat_state, None);
+    } else {
+        let body_text = match app.current_view {
+            View::Dashboard => "Dashboard View (T27-T30: Widgets pending)",
+            View::Alerts => "Alerts View (T32: pending)",
+            View::Help => "Help Overlay (T35: pending)",
+            _ => "",
+        };
+        let body =
+            Paragraph::new(body_text).block(Block::default().borders(Borders::ALL).title("Body"));
+        f.render_widget(body, chunks[1]);
+    }
 
     // Footer
     let footer_text = "Press '1'-'3' to switch views | '?' for help | 'q' to quit";

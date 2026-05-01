@@ -43,6 +43,7 @@ schemars = { workspace = true }
 chrono.workspace = true
 whoami = "2.1.2"
 open = "5.3.4"
+tui-textarea = "0.4.0"
 
 [dev-dependencies]
 tempfile = { workspace = true }
