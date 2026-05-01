@@ -1,0 +1,5 @@
+[
+  { "id": "10001", "key": "PRJ", "name": "Project One" },
+  { "id": "10002", "key": "OPS", "name": "Operations" },
+  { "id": "10003", "key": "ENG", "name": "Engineering" }
+]
