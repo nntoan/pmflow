@@ -2458,51 +2458,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pmflow-plugins"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "futures",
- "mlua",
- "notify",
- "pmflow-common",
- "pmflow-domain",
- "sha2",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "pmflow-tui"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "assert_cmd",
- "clap",
- "dialoguer",
- "dirs",
- "keyring",
- "pmflow-common",
- "predicates",
- "reqwest",
- "rpassword",
- "serde",
- "serde_json",
- "serde_yaml",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "pmflow_orchestrator"
+name = "pmflow-orchestrator"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -2530,7 +2486,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "pmflow_poller"
+name = "pmflow-plugins"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "futures",
+ "mlua",
+ "notify",
+ "pmflow-common",
+ "pmflow-domain",
+ "sha2",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "pmflow-poller"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -2549,6 +2524,31 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+]
+
+[[package]]
+name = "pmflow-tui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "assert_cmd",
+ "clap",
+ "dialoguer",
+ "dirs",
+ "keyring",
+ "pmflow-common",
+ "predicates",
+ "reqwest",
+ "rpassword",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "url",
+ "wiremock",
 ]
 
 [[package]]
