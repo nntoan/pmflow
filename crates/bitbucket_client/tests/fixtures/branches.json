@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "name": "main",
+      "type": "branch",
+      "target": {
+        "hash": "abc123",
+        "message": "Initial commit",
+        "author": { "raw": "Dev <dev@example.com>", "user": null },
+        "date": "2024-01-01T00:00:00Z"
+      },
+      "links": {
+        "self": { "href": "https://api.bitbucket.org/2.0/repositories/myworkspace/my-repo/refs/branches/main" }
+      }
+    },
+    {
+      "name": "feat/PROJ-123-add-login",
+      "type": "branch",
+      "target": {
+        "hash": "def456",
+        "message": "feat: add login",
+        "author": { "raw": "Alice <alice@example.com>", "user": null },
+        "date": "2024-05-01T00:00:00Z"
+      },
+      "links": null
+    }
+  ],
+  "next": null,
+  "size": 2,
+  "page": 1,
+  "pagelen": 10
+}

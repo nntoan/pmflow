@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "hash": "abc1234567890abcdef",
+      "message": "feat: add login PROJ-123",
+      "author": {
+        "raw": "Alice Developer <alice@example.com>",
+        "user": { "display_name": "Alice Developer", "account_id": "abc123", "nickname": "alice" }
+      },
+      "date": "2024-05-01T10:00:00Z",
+      "parents": []
+    },
+    {
+      "hash": "def9876543210fedcba",
+      "message": "fix: resolve issue #PROJ-456",
+      "author": {
+        "raw": "Bob Developer <bob@example.com>",
+        "user": { "display_name": "Bob Developer", "account_id": "bob456", "nickname": "bob" }
+      },
+      "date": "2024-05-02T10:00:00Z",
+      "parents": [{ "hash": "abc1234567890abcdef" }]
+    }
+  ],
+  "next": null,
+  "size": 2,
+  "page": 1,
+  "pagelen": 10
+}

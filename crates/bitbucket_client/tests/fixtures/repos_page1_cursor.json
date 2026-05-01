@@ -1,0 +1,21 @@
+{
+  "values": [
+    {
+      "slug": "repo-page1",
+      "full_name": "myworkspace/repo-page1",
+      "type": "repository",
+      "description": null,
+      "is_private": false,
+      "created_on": "2024-01-01T00:00:00Z",
+      "updated_on": "2024-06-01T00:00:00Z",
+      "links": {
+        "self": { "href": "https://api.bitbucket.org/2.0/repositories/myworkspace/repo-page1" },
+        "clone": null
+      }
+    }
+  ],
+  "next": "__NEXT_URL__",
+  "size": 2,
+  "page": 1,
+  "pagelen": 1
+}

@@ -1,0 +1,43 @@
+---
+source: crates/bitbucket_client/tests/snapshot.rs
+expression: pr
+---
+id: 42
+title: "feat: add login feature"
+state: OPEN
+description: This PR adds the login feature.
+author:
+  display_name: Alice Developer
+  account_id: abc123
+  nickname: alice
+source:
+  branch:
+    name: feat/PROJ-123-add-login
+  repository:
+    full_name: myworkspace/my-repo
+  commit:
+    hash: abc1234567890
+destination:
+  branch:
+    name: main
+  repository:
+    full_name: myworkspace/my-repo
+  commit:
+    hash: def9876543210
+created_on: "2024-05-01T10:00:00Z"
+updated_on: "2024-05-02T12:00:00Z"
+reviewers:
+  - display_name: Bob Reviewer
+    account_id: rev456
+    nickname: bob
+participants:
+  - user:
+      display_name: Alice Developer
+      account_id: abc123
+      nickname: alice
+    role: AUTHOR
+    approved: false
+    participated_on: "2024-05-01T10:00:00Z"
+links:
+  self:
+    href: "https://api.bitbucket.org/2.0/repositories/myworkspace/my-repo/pullrequests/42"
