@@ -1,0 +1,64 @@
+---
+source: crates/e2e/src/lib.rs
+expression: frame
+---
+pmflow v0.1.0 │ Project: PRJ (1/3) │ Sprint: Sprint 34 │ Day 7/14                                                                                                                                       
+ PRJ │ OPS │ ENG                                                                                                                                                                                        
+Sprint Progress - Sprint 34 - PRJ                                               Open Bugs by Severity                                       ┌C1: Cycle Time────────────────────────────────────────────┐
+████████████████████████████████████████████████████████████████                Severity               Count              7d Delta          │Median: 3.0d | P90: 8.0d | vs 30d: ▼ 0.5d                 │
+███████████████████████Day 7 of 14 | 4/5 tickets (80%) ▲ ███████                Blocker                1                  = 0               │        ███ ▂▂▂                                           │
+████████████████████████████████████████████████████████████████                Critical               1                  ▼ -1              │    ▄▄▄ ███ ███ ▄▄▄                                       │
+Commitment vs Delivery                                                          Major                  2                  ▲ +1              │▆1▆ █2█ █4█ █3█ █2█ ▆1▆                                   │
+committed=5 / delivered=4 (80%) | Spillover: 1 tickets, 14.0h                   Minor                  3                  = 0               │ 1   2   3   4   5   6   7   8   9  10                    │
+                                                                                Trivial                1                  = 0               └──────────────────────────────────────────────────────────┘
+Spillover Risk                                                                  Reopened Tickets                                            ┌C2: Throughput Trend──────────────────────────────────────┐
+KEY              Assignee              Remaining        Status                  Reopened: 1 (PRJ-1200)                                      │Current: 4 | Avg: 3.3 ▲                                   │
+PRJ-1238         Eve                   14.0h            In Progress                                                                         │▆█▆█                                                      │
+                                                                                Escaped Defects                                             └──────────────────────────────────────────────────────────┘
+                                                                                2 escaped defects detected                                  ┌C3: WIP & Aging───────────────────────────────────────────┐
+                                                                                                                                            │WIP: 3/5 ▼ | Stale (>14d): 1                              │
+                                                                                PR Review Latency (14d)                                     │██████  ██████          ██████                            │
+                                                                                Median: 4.0h | p90: 12.0h                                   │██1███  ██1███          ██1███                            │
+                                                                                                                                            │ <3d     3-7d   7-14d    14d+                             │
+                                                                                Build Failures                                              └──────────────────────────────────────────────────────────┘
+                                                                                CI integration not configured (V2)                          ┌C4: Review Load───────────────────────────────────────────┐
+                                                                                                                                            │Reviewer                                 Open PRs         │
+                                                                                                                                            │Bob                                      2                │
+                                                                                                                                            │Carol                                    1                │
+                                                                                                                                            │                                                          │
+                                                                                                                                            └──────────────────────────────────────────────────────────┘
+                                                                                                                                            ┌C5: Engagement────────────────────────────────────────────┐
+                                                                                                                                            │Active Participants (7d): 3 | Recent Activity: 5          │
+                                                                                                                                            └──────────────────────────────────────────────────────────┘
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+Estimate Burn                                                                                                                                                                                           
+█▆▄▂                                                                                                                                                                                                    
+█████▆▄▃                                                                                                                                                                                                
+Ahead: 5.0h ahead of ideal pace                                                                                                                                                                         
+┌Fixture Widget────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│13 widgets populated via fixture data                                                                                                                                                                 │
+│                                                                                                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Last sync: 15:00:00 UTC │ Active alerts: 1 │ q quit │ ? help │ tab proj

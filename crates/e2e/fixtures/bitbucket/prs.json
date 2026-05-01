@@ -1,0 +1,5 @@
+{
+  "values": [
+    { "id": 42, "title": "PRJ-1234 dashboard", "state": "OPEN", "author": { "display_name": "Alice" }, "source": { "branch": { "name": "feature/PRJ-1234" } }, "destination": { "branch": { "name": "main" } }, "created_on": "2026-04-10T00:00:00Z", "updated_on": "2026-04-11T00:00:00Z", "participants": [ { "role": "REVIEWER", "user": { "display_name": "Bob" }, "participated_on": "2026-04-10T04:00:00Z" } ] }
+  ]
+}

@@ -1,0 +1,39 @@
+[package]
+name = "pmflow-e2e"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+pmflow-alerts = { path = "../alerts" }
+pmflow-bitbucket_client = { path = "../bitbucket_client" }
+pmflow-cache = { path = "../cache" }
+pmflow-chat = { path = "../chat" }
+pmflow-common = { path = "../common" }
+pmflow-confluence_client = { path = "../confluence_client" }
+pmflow-domain = { path = "../domain" }
+pmflow-jira_client = { path = "../jira_client" }
+pmflow-llm = { path = "../llm" }
+pmflow-orchestrator = { path = "../orchestrator" }
+pmflow-plugins = { path = "../plugins" }
+pmflow-poller = { path = "../poller" }
+pmflow-tui = { path = "../tui" }
+anyhow = { workspace = true }
+assert_cmd = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+crossterm = { workspace = true }
+futures = { workspace = true }
+insta = { workspace = true }
+ratatui = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
+tui-textarea = "0.4"
+wiremock = { workspace = true }

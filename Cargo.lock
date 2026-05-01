@@ -2744,6 +2744,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "pmflow-e2e"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "assert_cmd",
+ "async-trait",
+ "chrono",
+ "crossterm 0.27.0",
+ "futures",
+ "insta",
+ "pmflow-alerts",
+ "pmflow-bitbucket_client",
+ "pmflow-cache",
+ "pmflow-chat",
+ "pmflow-common",
+ "pmflow-confluence_client",
+ "pmflow-domain",
+ "pmflow-jira_client",
+ "pmflow-llm",
+ "pmflow-orchestrator",
+ "pmflow-plugins",
+ "pmflow-poller",
+ "pmflow-tui",
+ "ratatui 0.29.0",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "tokio",
+ "tui-textarea",
+ "wiremock",
+]
+
+[[package]]
 name = "pmflow-jira_client"
 version = "0.1.0"
 dependencies = [

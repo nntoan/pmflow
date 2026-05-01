@@ -8,6 +8,7 @@ members = [
     "crates/common",
     "crates/confluence_client",
     "crates/domain",
+    "crates/e2e",
     "crates/jira_client",
     "crates/llm",
     "crates/orchestrator",
