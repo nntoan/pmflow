@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/keymap.rs (target/debug/deps/keymap-cf9b116ff3ad77a8)
+
+running 3 tests
+test keymap_reverse_search_empty_query_no_matches ... ok
+test keymap_reverse_search_cycles_older_then_newer ... ok
+test keymap_reverse_search_fixture_match ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
