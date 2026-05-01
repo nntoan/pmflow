@@ -86,7 +86,11 @@ fn mouse_click_chat_link_emits_open_url() {
 fn mouse_click_outside_any_region_is_noop() {
     let regions = vec![HitRegion::new(Rect::new(0, 0, 10, 10), HitTarget::Tab(0))];
     let out = MouseDispatcher::new().dispatch(click(50, 50), &regions);
-    assert!(out.is_none(), "expected None outside any region, got {:?}", out);
+    assert!(
+        out.is_none(),
+        "expected None outside any region, got {:?}",
+        out
+    );
 }
 
 #[test]

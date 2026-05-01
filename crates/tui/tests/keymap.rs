@@ -68,13 +68,22 @@ fn keymap_manual_refresh_lower_and_upper() {
 fn keymap_vim_arrow_equiv_dashboard() {
     let km = Keymap::new();
     let v = View::Dashboard;
-    assert_eq!(km.resolve(v, k(KeyCode::Char('j'))), Some(Action::ScrollDown));
+    assert_eq!(
+        km.resolve(v, k(KeyCode::Char('j'))),
+        Some(Action::ScrollDown)
+    );
     assert_eq!(km.resolve(v, k(KeyCode::Down)), Some(Action::ScrollDown));
     assert_eq!(km.resolve(v, k(KeyCode::Char('k'))), Some(Action::ScrollUp));
     assert_eq!(km.resolve(v, k(KeyCode::Up)), Some(Action::ScrollUp));
-    assert_eq!(km.resolve(v, k(KeyCode::Char('h'))), Some(Action::FocusPrev));
+    assert_eq!(
+        km.resolve(v, k(KeyCode::Char('h'))),
+        Some(Action::FocusPrev)
+    );
     assert_eq!(km.resolve(v, k(KeyCode::Left)), Some(Action::FocusPrev));
-    assert_eq!(km.resolve(v, k(KeyCode::Char('l'))), Some(Action::FocusNext));
+    assert_eq!(
+        km.resolve(v, k(KeyCode::Char('l'))),
+        Some(Action::FocusNext)
+    );
     assert_eq!(km.resolve(v, k(KeyCode::Right)), Some(Action::FocusNext));
     assert_eq!(km.resolve(v, k(KeyCode::Enter)), Some(Action::Drill));
 }
@@ -83,7 +92,10 @@ fn keymap_vim_arrow_equiv_dashboard() {
 fn keymap_vim_arrow_equiv_alerts() {
     let km = Keymap::new();
     let v = View::Alerts;
-    assert_eq!(km.resolve(v, k(KeyCode::Char('j'))), Some(Action::ScrollDown));
+    assert_eq!(
+        km.resolve(v, k(KeyCode::Char('j'))),
+        Some(Action::ScrollDown)
+    );
     assert_eq!(km.resolve(v, k(KeyCode::Down)), Some(Action::ScrollDown));
     assert_eq!(km.resolve(v, k(KeyCode::Char('k'))), Some(Action::ScrollUp));
     assert_eq!(km.resolve(v, k(KeyCode::Up)), Some(Action::ScrollUp));

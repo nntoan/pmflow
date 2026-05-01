@@ -1,10 +1,10 @@
-use clap::Subcommand;
-use std::path::PathBuf;
 use anyhow::Result;
-use pmflow_common::config::{Config, load_config, validate_config_strict};
+use clap::Subcommand;
+use pmflow_common::config::{load_config, validate_config_strict, Config};
 use schemars::schema_for;
 use serde_json;
 use std::fs;
+use std::path::PathBuf;
 
 #[derive(Debug, Subcommand)]
 pub enum ConfigCommands {
@@ -109,8 +109,8 @@ fn run_show(effective: bool) -> Result<()> {
     let cfg = if effective {
         load_config(None)?
     } else {
-        // Just load shared config without deep merging defaults if possible? 
-        // Actually load_config does the right thing. 
+        // Just load shared config without deep merging defaults if possible?
+        // Actually load_config does the right thing.
         // If they want "non-effective", maybe they just want the file on disk.
         // But the task says "resolved config", and "effective includes defaults".
         // This implies non-effective might NOT include defaults where possible.
@@ -129,11 +129,12 @@ fn redact_secrets(val: &mut serde_json::Value) {
         serde_json::Value::Object(map) => {
             for (k, v) in map.iter_mut() {
                 let lower_k = k.to_lowercase();
-                if lower_k.contains("password") || 
-                   lower_k.contains("token") || 
-                   lower_k.contains("api_key") || 
-                   lower_k.contains("secret") || 
-                   lower_k.contains("pat") {
+                if lower_k.contains("password")
+                    || lower_k.contains("token")
+                    || lower_k.contains("api_key")
+                    || lower_k.contains("secret")
+                    || lower_k.contains("pat")
+                {
                     if v.is_string() {
                         *v = serde_json::Value::String("***".to_string());
                     }
