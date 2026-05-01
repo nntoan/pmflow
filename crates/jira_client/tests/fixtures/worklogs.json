@@ -1,0 +1,1 @@
+{ "startAt": 0, "maxResults": 20, "total": 1, "worklogs": [{ "id": "200", "issueId": "10001", "author": { "displayName": "Ada", "name": "ada" }, "started": "2025-01-03T09:00:00.000Z", "timeSpentSeconds": 3600, "comment": "Build client" }] }

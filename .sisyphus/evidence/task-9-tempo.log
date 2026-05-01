@@ -1,0 +1,2 @@
+tempo_unavailable_returns_err: JiraError::TempoUnavailable variant
+cargo test: 1 passed, 23 filtered out (8 suites, 0.02s)

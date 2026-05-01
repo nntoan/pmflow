@@ -1,0 +1,26 @@
+---
+source: crates/jira_client/tests/snapshot.rs
+assertion_line: 9
+expression: issue
+---
+{
+  "key": "PROJ-1",
+  "projectKey": "PROJ",
+  "summary": "Implement read-only Jira client",
+  "status": "inProgress",
+  "issueType": "story",
+  "priority": "major",
+  "resolution": null,
+  "assignee": "Ada Lovelace",
+  "reporter": "Grace Hopper",
+  "sprintId": 42,
+  "storyPoints": 8.0,
+  "originalEstimateHours": 4.0,
+  "timeSpentHours": 2.0,
+  "labels": [
+    "pmflow",
+    "jira"
+  ],
+  "createdAt": "2025-01-01T09:00:00Z",
+  "updatedAt": "2025-01-02T10:00:00Z"
+}

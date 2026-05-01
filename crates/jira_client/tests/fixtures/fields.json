@@ -1,0 +1,7 @@
+[
+  { "id": "summary", "name": "Summary", "custom": false, "orderable": true, "navigable": true, "searchable": true, "clauseNames": ["summary"] },
+  { "id": "customfield_10016", "name": "Story Points", "custom": true, "orderable": true, "navigable": true, "searchable": true, "clauseNames": ["Story Points"] },
+  { "id": "customfield_10020", "name": "Sprint", "custom": true, "orderable": true, "navigable": true, "searchable": true, "clauseNames": ["Sprint"] },
+  { "id": "customfield_10021", "name": "Epic Link", "custom": true, "orderable": true, "navigable": true, "searchable": true, "clauseNames": ["Epic Link"] },
+  { "id": "customfield_10022", "name": "Severity", "custom": true, "orderable": true, "navigable": true, "searchable": true, "clauseNames": ["Severity"] }
+]

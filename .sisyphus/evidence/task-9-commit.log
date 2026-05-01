@@ -1,0 +1,2 @@
+commitment_at_start: all 6 required sub-scenarios PASS
+cargo test: 7 passed, 17 filtered out (8 suites, 0.03s)
