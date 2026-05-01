@@ -46,6 +46,8 @@ open = "5.3.4"
 tui-textarea = "0.4.0"
 tui-input = "0.9"
 pmflow-alerts = { version = "0.1.0", path = "../alerts" }
+notify = { workspace = true }
+notify-debouncer-mini = "0.4"
 
 [dev-dependencies]
 tempfile = { workspace = true }

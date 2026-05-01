@@ -2168,6 +2168,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "notify-debouncer-mini"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d40b221972a1fc5ef4d858a2f671fb34c75983eb385463dff3780eeff6a9d43"
+dependencies = [
+ "crossbeam-channel",
+ "log",
+ "notify",
+]
+
+[[package]]
 name = "notify-rust"
 version = "4.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2859,6 +2870,8 @@ dependencies = [
  "insta",
  "keyring",
  "mlua",
+ "notify",
+ "notify-debouncer-mini",
  "open",
  "pmflow-alerts",
  "pmflow-cache",
