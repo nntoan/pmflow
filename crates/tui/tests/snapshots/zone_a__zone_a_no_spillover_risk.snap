@@ -1,0 +1,28 @@
+---
+source: crates/tui/tests/zone_a.rs
+expression: test_render(Some(&model))
+---
+Sprint Progress - Sprint 8                                                      
+████████████████████████████████████████████████████████████████                
+██████████████████████Day 5 of 10 | 12/15 tickets (80%) = ██████                
+████████████████████████████████████████████████████████████████                
+Commitment vs Delivery                                                          
+committed=15 / delivered=12 (80%) | Spillover: 3 tickets, 14.0h                 
+                                                                                
+Spillover Risk                                                                  
+All on track                                                                    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Estimate Burn                                                                   
+█▆▄▃▁                                                                           
+██████                                                                          
+Underperforming: 5.0h behind ideal pace
