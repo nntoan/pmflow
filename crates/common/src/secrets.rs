@@ -9,14 +9,16 @@ pub enum Service {
     Jira,
     Confluence,
     Bitbucket,
+    Llm(String),
 }
 
 impl Service {
-    fn keyring_name(&self) -> &'static str {
+    pub fn keyring_name(&self) -> String {
         match self {
-            Service::Jira => "pmflow.jira",
-            Service::Confluence => "pmflow.confluence",
-            Service::Bitbucket => "pmflow.bitbucket",
+            Service::Jira => "pmflow.jira".to_string(),
+            Service::Confluence => "pmflow.confluence".to_string(),
+            Service::Bitbucket => "pmflow.bitbucket".to_string(),
+            Service::Llm(provider) => format!("pmflow.llm.{provider}"),
         }
     }
 }
@@ -95,11 +97,12 @@ impl Default for KeyringStore {
 
 impl SecretStore for KeyringStore {
     fn get(&self, service: &Service) -> Result<Credential> {
-        let entry = keyring::Entry::new(service.keyring_name(), "pmflow")
+        let keyring_name = service.keyring_name();
+        let entry = keyring::Entry::new(&keyring_name, "pmflow")
             .map_err(|e| anyhow!("keyring entry error: {e}"))?;
         let raw = entry
             .get_password()
-            .map_err(|e| anyhow!("keyring get failed for {}: {e}", service.keyring_name()))?;
+            .map_err(|e| anyhow!("keyring get failed for {}: {e}", keyring_name))?;
         let parsed: serde_json::Value =
             serde_json::from_str(&raw).map_err(|e| anyhow!("credential parse error: {e}"))?;
         let username = parsed["u"]
@@ -114,7 +117,8 @@ impl SecretStore for KeyringStore {
     }
 
     fn set(&self, service: &Service, cred: Credential) -> Result<()> {
-        let entry = keyring::Entry::new(service.keyring_name(), "pmflow")
+        let keyring_name = service.keyring_name();
+        let entry = keyring::Entry::new(&keyring_name, "pmflow")
             .map_err(|e| anyhow!("keyring entry error: {e}"))?;
         let payload = serde_json::json!({
             "u": cred.username,
@@ -127,7 +131,8 @@ impl SecretStore for KeyringStore {
     }
 
     fn delete(&self, service: &Service) -> Result<()> {
-        let entry = keyring::Entry::new(service.keyring_name(), "pmflow")
+        let keyring_name = service.keyring_name();
+        let entry = keyring::Entry::new(&keyring_name, "pmflow")
             .map_err(|e| anyhow!("keyring entry error: {e}"))?;
         entry
             .delete_credential()
@@ -135,7 +140,8 @@ impl SecretStore for KeyringStore {
     }
 
     fn exists(&self, service: &Service) -> bool {
-        let Ok(entry) = keyring::Entry::new(service.keyring_name(), "pmflow") else {
+        let keyring_name = service.keyring_name();
+        let Ok(entry) = keyring::Entry::new(&keyring_name, "pmflow") else {
             return false;
         };
         entry.get_password().is_ok()
@@ -164,7 +170,7 @@ impl SecretStore for MockSecretStore {
     fn get(&self, service: &Service) -> Result<Credential> {
         let store = self.store.lock().expect("lock poisoned");
         let (username, secret) = store
-            .get(service.keyring_name())
+            .get(&service.keyring_name())
             .ok_or_else(|| anyhow!("no credential stored for {}", service.keyring_name()))?;
         Ok(Credential::new(username.clone(), secret.clone()))
     }
@@ -172,7 +178,7 @@ impl SecretStore for MockSecretStore {
     fn set(&self, service: &Service, cred: Credential) -> Result<()> {
         let mut store = self.store.lock().expect("lock poisoned");
         store.insert(
-            service.keyring_name().to_string(),
+            service.keyring_name(),
             (cred.username.clone(), cred.secret().expose().to_string()),
         );
         Ok(())
@@ -181,13 +187,13 @@ impl SecretStore for MockSecretStore {
     fn delete(&self, service: &Service) -> Result<()> {
         let mut store = self.store.lock().expect("lock poisoned");
         store
-            .remove(service.keyring_name())
+            .remove(&service.keyring_name())
             .ok_or_else(|| anyhow!("no credential to delete for {}", service.keyring_name()))?;
         Ok(())
     }
 
     fn exists(&self, service: &Service) -> bool {
         let store = self.store.lock().expect("lock poisoned");
-        store.contains_key(service.keyring_name())
+        store.contains_key(&service.keyring_name())
     }
 }

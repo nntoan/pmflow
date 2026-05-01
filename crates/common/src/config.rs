@@ -52,6 +52,7 @@ pub struct TempoConfig {
 #[serde(default)]
 pub struct LlmConfig {
     pub provider: String,
+    pub base_url: String,
     pub model: String,
     pub max_tokens: u32,
 }
