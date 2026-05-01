@@ -1,0 +1,14 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: sample_page()
+---
+{
+  "id": "123456",
+  "spaceKey": "ENG",
+  "title": "Architecture Overview",
+  "bodyStorage": "<p>content</p>",
+  "bodyView": "<p>content</p>",
+  "version": 3,
+  "author": "alice",
+  "updatedAt": "2024-04-01T00:00:00Z"
+}

@@ -1,0 +1,14 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: sample_sprint()
+---
+{
+  "id": 1,
+  "boardId": 10,
+  "projectKey": "PROJ",
+  "name": "Sprint 1",
+  "state": "active",
+  "startDate": "2024-01-01T00:00:00Z",
+  "endDate": "2024-01-14T00:00:00Z",
+  "completeDate": null
+}

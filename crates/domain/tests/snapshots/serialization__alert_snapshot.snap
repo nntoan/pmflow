@@ -1,0 +1,18 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: sample_alert()
+---
+{
+  "ruleId": "sprint-health-001",
+  "ticketKey": "PROJ-789",
+  "severity": "warn",
+  "category": "sprintHealth",
+  "state": "active",
+  "summary": "Sprint velocity dropped 30%",
+  "firedAt": "2024-05-01T00:00:00Z",
+  "projectKey": "PROJ",
+  "payload": {
+    "threshold": 30,
+    "velocity": 20
+  }
+}

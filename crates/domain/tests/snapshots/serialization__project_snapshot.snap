@@ -1,0 +1,18 @@
+---
+source: crates/domain/tests/serialization.rs
+expression: sample_project()
+---
+{
+  "key": "PROJ",
+  "name": "My Project",
+  "boardIds": [
+    10,
+    11
+  ],
+  "meta": {
+    "description": "A project",
+    "lead": "alice",
+    "url": null,
+    "avatarUrl": null
+  }
+}
