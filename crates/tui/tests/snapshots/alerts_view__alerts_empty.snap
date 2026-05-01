@@ -1,0 +1,24 @@
+---
+source: crates/tui/tests/alerts_view.rs
+expression: render_to_string(&mut state)
+---
+ 0 active │ 0 snoozed │ 0 acked (24h)                                                               
+Filter: [all] [stuck] [blocked] [stale-pr] [blowout] [scope-creep]                                  
+Sort:   [age ▼] [severity] [project]                                                                
+No alerts. All projects healthy as of right now.                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+Selected: none

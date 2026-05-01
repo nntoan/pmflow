@@ -1,5 +1,6 @@
 use crate::keymap::{Action, Keymap};
 use crate::mouse::{HitRegion, HitTarget, MouseDispatcher, MouseOutcome};
+use crate::state::alerts_state::AlertsState;
 use crate::state::chat_state::ChatState;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, MouseEvent};
 use ratatui::{
@@ -51,6 +52,7 @@ pub struct AppState {
     /// [`AppState::take_pending_open_url`] and invokes `open::that`.
     pub pending_open_url: Option<String>,
     pub chat_state: ChatState<'static>,
+    pub alerts_state: AlertsState,
 }
 
 impl Default for AppState {
@@ -69,6 +71,7 @@ impl AppState {
             hit_regions: Vec::new(),
             pending_open_url: None,
             chat_state: ChatState::new(),
+            alerts_state: AlertsState::new(),
         }
     }
 
@@ -125,6 +128,41 @@ impl AppState {
                 self.current_view = view;
             }
             Msg::Tick => {}
+            Msg::Action(Action::ScrollUp) if self.current_view == View::Alerts => {
+                self.alerts_state.select_prev();
+            }
+            Msg::Action(Action::ScrollDown) if self.current_view == View::Alerts => {
+                self.alerts_state.select_next();
+            }
+            Msg::Action(Action::SnoozePrompt) if self.current_view == View::Alerts => {
+                if self.alerts_state.get_selected().is_some() {
+                    self.alerts_state.mode = crate::state::alerts_state::AlertsMode::SnoozeModal;
+                }
+            }
+            Msg::Action(Action::Ack) if self.current_view == View::Alerts => {
+                if self.alerts_state.get_selected().is_some() {
+                    self.alerts_state.mode = crate::state::alerts_state::AlertsMode::AckModal;
+                }
+            }
+            Msg::Action(Action::CycleSort) if self.current_view == View::Alerts => {
+                self.alerts_state.sort_mode = self.alerts_state.sort_mode.next();
+            }
+            Msg::Action(Action::FilterChip(idx)) if self.current_view == View::Alerts => {
+                if let Some(chip) = crate::views::alerts::FILTER_CHIPS.get(idx as usize) {
+                    if *chip == "all" {
+                        self.alerts_state.filter_set.clear();
+                    } else if self.alerts_state.filter_set.contains(*chip) {
+                        self.alerts_state.filter_set.remove(*chip);
+                    } else {
+                        self.alerts_state.filter_set.insert((*chip).to_string());
+                    }
+                }
+            }
+            Msg::Action(Action::OpenInBrowser) if self.current_view == View::Alerts => {
+                if let Some(sel) = self.alerts_state.get_selected() {
+                    self.pending_open_url = Some(sel.url.clone());
+                }
+            }
             Msg::Action(_) => {
                 // Action variants without dedicated state changes are
                 // forwarded to view-specific handlers (T29+). No-op here.
@@ -156,10 +194,11 @@ pub fn render(f: &mut Frame, app: &mut AppState) {
     // Body (View router placeholder)
     if app.current_view == View::Chat {
         crate::views::chat::render(f, chunks[1], &mut app.chat_state, None);
+    } else if app.current_view == View::Alerts {
+        crate::views::alerts::render(f, chunks[1], &mut app.alerts_state, &mut app.hit_regions);
     } else {
         let body_text = match app.current_view {
             View::Dashboard => "Dashboard View (T27-T30: Widgets pending)",
-            View::Alerts => "Alerts View (T32: pending)",
             View::Help => "Help Overlay (T35: pending)",
             _ => "",
         };
