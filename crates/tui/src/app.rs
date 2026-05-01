@@ -1,6 +1,8 @@
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind};
+use crate::keymap::{Action, Keymap};
+use crate::mouse::{HitRegion, HitTarget, MouseDispatcher, MouseOutcome};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, MouseEvent};
 use ratatui::{
-    layout::{Constraint, Direction, Layout},
+    layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Paragraph},
@@ -22,12 +24,31 @@ pub enum Msg {
     Quit,
     SwitchView(View),
     Tick,
+    Action(Action),
+}
+
+impl From<Action> for Msg {
+    fn from(a: Action) -> Self {
+        match a {
+            Action::Quit => Msg::Quit,
+            Action::SwitchView(v) => Msg::SwitchView(v),
+            other => Msg::Action(other),
+        }
+    }
 }
 
 /// The main application state (Model in MVU).
 pub struct AppState {
     pub should_quit: bool,
     pub current_view: View,
+    pub keymap: Keymap,
+    pub mouse: MouseDispatcher,
+    /// Hit regions registered during the *current* render pass.
+    /// Cleared by [`AppState::begin_frame`] before each redraw.
+    pub hit_regions: Vec<HitRegion>,
+    /// URL queued by a chat-link click; runtime drains via
+    /// [`AppState::take_pending_open_url`] and invokes `open::that`.
+    pub pending_open_url: Option<String>,
 }
 
 impl Default for AppState {
@@ -41,36 +62,53 @@ impl AppState {
         Self {
             should_quit: false,
             current_view: View::Dashboard,
+            keymap: Keymap::new(),
+            mouse: MouseDispatcher::new(),
+            hit_regions: Vec::new(),
+            pending_open_url: None,
         }
+    }
+
+    /// Clear hit regions at the start of every render frame.
+    pub fn begin_frame(&mut self) {
+        self.hit_regions.clear();
+    }
+
+    /// Register an interactive region for the current frame.
+    pub fn register_hit_region(&mut self, rect: Rect, target: HitTarget) {
+        self.hit_regions.push(HitRegion::new(rect, target));
+    }
+
+    /// Drain any URL queued by a chat-link click.
+    pub fn take_pending_open_url(&mut self) -> Option<String> {
+        self.pending_open_url.take()
     }
 
     /// Translates a terminal event into a `Msg`.
-    pub fn handle_terminal_event(&self, event: Event) -> Option<Msg> {
-        if let Event::Key(key) = event {
-            // Only process key presses, ignore key releases
-            if key.kind == KeyEventKind::Press {
-                return self.handle_key_event(key);
-            }
+    pub fn handle_terminal_event(&mut self, event: Event) -> Option<Msg> {
+        match event {
+            Event::Key(key) if key.kind == KeyEventKind::Press => self.handle_key_event(key),
+            Event::Mouse(m) => self.handle_mouse_event(m),
+            _ => None,
         }
-        None
     }
 
-    /// Handles a key press event.
     fn handle_key_event(&self, key: KeyEvent) -> Option<Msg> {
-        match key.code {
-            KeyCode::Char('q') | KeyCode::Esc => Some(Msg::Quit),
-            KeyCode::Char('c')
-                if key
-                    .modifiers
-                    .contains(crossterm::event::KeyModifiers::CONTROL) =>
-            {
-                Some(Msg::Quit)
+        // Esc preserved as Quit in non-chat views to keep legacy behavior
+        // (the typed `Keymap` does not bind Esc globally).
+        if key.code == KeyCode::Esc && self.current_view != View::Chat {
+            return Some(Msg::Quit);
+        }
+        self.keymap.resolve(self.current_view, key).map(Msg::from)
+    }
+
+    fn handle_mouse_event(&mut self, event: MouseEvent) -> Option<Msg> {
+        match self.mouse.dispatch(event, &self.hit_regions)? {
+            MouseOutcome::Action(a) => Some(Msg::from(a)),
+            MouseOutcome::OpenUrl(url) => {
+                self.pending_open_url = Some(url);
+                None
             }
-            KeyCode::Char('1') => Some(Msg::SwitchView(View::Dashboard)),
-            KeyCode::Char('2') => Some(Msg::SwitchView(View::Chat)),
-            KeyCode::Char('3') => Some(Msg::SwitchView(View::Alerts)),
-            KeyCode::Char('?') => Some(Msg::SwitchView(View::Help)),
-            _ => None,
         }
     }
 
@@ -84,6 +122,10 @@ impl AppState {
                 self.current_view = view;
             }
             Msg::Tick => {}
+            Msg::Action(_) => {
+                // Action variants without dedicated state changes are
+                // forwarded to view-specific handlers (T29+). No-op here.
+            }
         }
     }
 }
@@ -174,7 +216,7 @@ mod tests {
         let key_help = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::empty());
         assert_eq!(
             app.handle_key_event(key_help),
-            Some(Msg::SwitchView(View::Help))
+            Some(Msg::Action(Action::Help))
         );
 
         // Ignored
