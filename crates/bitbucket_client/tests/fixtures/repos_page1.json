@@ -1,0 +1,23 @@
+{
+  "values": [
+    {
+      "slug": "my-repo",
+      "full_name": "myworkspace/my-repo",
+      "type": "repository",
+      "description": "A test repository",
+      "is_private": true,
+      "created_on": "2024-01-01T00:00:00Z",
+      "updated_on": "2024-06-01T00:00:00Z",
+      "links": {
+        "self": { "href": "https://api.bitbucket.org/2.0/repositories/myworkspace/my-repo" },
+        "clone": [
+          { "href": "https://bitbucket.org/myworkspace/my-repo.git", "name": "https" }
+        ]
+      }
+    }
+  ],
+  "next": null,
+  "size": 1,
+  "page": 1,
+  "pagelen": 10
+}
