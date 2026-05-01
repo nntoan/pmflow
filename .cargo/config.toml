@@ -1,0 +1,2 @@
+# .cargo/config.toml
+# Note: Do not enable target-cpu=native for release binaries — cargo-dist ships portable binaries.
