@@ -39,8 +39,7 @@ fn test_config_init_refuses_overwrite_without_force() {
 
 #[test]
 fn test_config_validate_passes_on_good_fixture() {
-    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/good.yaml");
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/good.yaml");
     let mut cmd = Command::cargo_bin("pmflow").unwrap();
     cmd.arg("config")
         .arg("validate")
@@ -53,8 +52,7 @@ fn test_config_validate_passes_on_good_fixture() {
 
 #[test]
 fn test_config_validate_fails_on_bad_fixture() {
-    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/bad.yaml");
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bad.yaml");
     let mut cmd = Command::cargo_bin("pmflow").unwrap();
     cmd.arg("config")
         .arg("validate")
@@ -67,11 +65,8 @@ fn test_config_validate_fails_on_bad_fixture() {
 #[test]
 fn test_config_schema_export_contains_properties() {
     let mut cmd = Command::cargo_bin("pmflow").unwrap();
-    let assert = cmd.arg("config")
-        .arg("schema")
-        .assert()
-        .success();
-    
+    let assert = cmd.arg("config").arg("schema").assert().success();
+
     let output = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     // Validate JSON
     let json: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -83,22 +78,31 @@ fn test_config_schema_export_contains_properties() {
 fn test_config_show_effective_merges_defaults_and_redacts_secrets() {
     let dir = tempdir().unwrap();
     let config_path = dir.path().join("pmflow.yaml");
-    
-    fs::write(&config_path, "jira:\n  base_url: \"https://test.atlassian.net\"\n  api_token: \"secret123\"\n").unwrap();
-    
+
+    fs::write(
+        &config_path,
+        "jira:\n  base_url: \"https://test.atlassian.net\"\n  api_token: \"secret123\"\n",
+    )
+    .unwrap();
+
     let mut cmd = Command::cargo_bin("pmflow").unwrap();
-    let assert = cmd.arg("config")
+    let assert = cmd
+        .arg("config")
         .arg("show")
         .arg("--effective")
         .env("PMFLOW_SHARED_CONFIG", &config_path)
         .assert()
         .success();
-    
+
     let output = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
     assert!(output.contains("base_url: https://test.atlassian.net"));
-    assert!(output.contains("api_token: '***'") || output.contains("api_token: \"***\"") || output.contains("api_token: ***"));
+    assert!(
+        output.contains("api_token: '***'")
+            || output.contains("api_token: \"***\"")
+            || output.contains("api_token: ***")
+    );
     assert!(!output.contains("secret123"));
-    
+
     // Check if defaults are present
     assert!(output.contains("logging:"));
     assert!(output.contains("level: info"));

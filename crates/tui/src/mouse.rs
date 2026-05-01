@@ -69,7 +69,10 @@ impl HitRegion {
     #[inline]
     pub fn contains(&self, col: u16, row: u16) -> bool {
         let r = self.rect;
-        col >= r.x && col < r.x.saturating_add(r.width) && row >= r.y && row < r.y.saturating_add(r.height)
+        col >= r.x
+            && col < r.x.saturating_add(r.width)
+            && row >= r.y
+            && row < r.y.saturating_add(r.height)
     }
 }
 
