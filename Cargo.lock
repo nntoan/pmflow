@@ -2501,6 +2501,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "pmflow_orchestrator"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "futures",
+ "insta",
+ "pmflow-bitbucket_client",
+ "pmflow-cache",
+ "pmflow-common",
+ "pmflow-confluence_client",
+ "pmflow-domain",
+ "pmflow-jira_client",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "url",
+ "wiremock",
+]
+
+[[package]]
 name = "polling"
 version = "3.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

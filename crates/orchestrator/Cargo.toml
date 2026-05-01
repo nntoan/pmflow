@@ -1,0 +1,36 @@
+[package]
+name = "pmflow_orchestrator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+pmflow-common = { path = "../common" }
+pmflow-domain = { path = "../domain" }
+pmflow-cache = { path = "../cache" }
+pmflow-jira_client = { path = "../jira_client" }
+pmflow-bitbucket_client = { path = "../bitbucket_client" }
+pmflow-confluence_client = { path = "../confluence_client" }
+
+tokio = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+url = { workspace = true }
+reqwest = { workspace = true }
+regex = { workspace = true }
+
+[dev-dependencies]
+wiremock = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
+insta = { workspace = true }
+tempfile = { workspace = true }
