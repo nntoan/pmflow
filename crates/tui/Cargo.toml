@@ -31,6 +31,8 @@ dirs = { workspace = true }
 tracing = { workspace = true }
 reqwest = { workspace = true }
 keyring = { workspace = true }
+ratatui.workspace = true
+crossterm.workspace = true
 
 [dev-dependencies]
 tempfile = { workspace = true }
