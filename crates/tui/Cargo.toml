@@ -39,6 +39,7 @@ crossterm = { workspace = true }
 mlua = { workspace = true }
 pmflow-cache = { version = "0.1.0", path = "../cache" }
 pmflow-orchestrator = { version = "0.1.0", path = "../orchestrator" }
+schemars = { workspace = true }
 chrono.workspace = true
 
 [dev-dependencies]

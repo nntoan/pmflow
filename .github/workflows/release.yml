@@ -1,0 +1,148 @@
+# Hand-written equivalent of `cargo dist generate` output.
+# cargo-dist is not installed locally; install it and run `cargo dist init` to regenerate.
+# Reference: https://opensource.axo.dev/cargo-dist/
+
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write  # required for cosign keyless signing (OIDC)
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 10
+  RUST_BACKTRACE: short
+  RUSTUP_MAX_RETRIES: 10
+
+jobs:
+  # Plan step: validate the release and list artifacts
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      val: ${{ steps.plan.outputs.manifest }}
+      tag: ${{ !github.event.pull_request && github.ref_name || '' }}
+      tag-flag: ${{ !github.event.pull_request && format('--tag={0}', github.ref_name) || '' }}
+      publishing: ${{ !github.event.pull_request }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install cargo-dist
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf \
+            https://github.com/axodotdev/cargo-dist/releases/download/v0.25.1/cargo-dist-installer.sh | sh
+      - id: plan
+        run: |
+          cargo dist plan ${{ !github.event.pull_request && format('--tag={0}', github.ref_name) || '' }} \
+            --output-format=json > dist-manifest.json
+          echo "manifest=$(cat dist-manifest.json)" >> "$GITHUB_OUTPUT"
+      - name: Upload dist-manifest.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-dist-manifest
+          path: dist-manifest.json
+
+  # Build binaries for all 4 targets
+  build-local-artifacts:
+    name: build-local-artifacts (${{ matrix.display_name }})
+    needs: plan
+    if: ${{ fromJson(needs.plan.outputs.val).ci.github.artifacts_matrix.include != null }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - display_name: aarch64-apple-darwin
+            runner: macos-latest
+            target: aarch64-apple-darwin
+          - display_name: x86_64-apple-darwin
+            runner: macos-13
+            target: x86_64-apple-darwin
+          - display_name: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - display_name: aarch64-unknown-linux-gnu
+            runner: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            cross: true
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Install cross (aarch64-linux only)
+        if: matrix.cross
+        uses: taiki-e/setup-cross-toolchain-action@v1
+        with:
+          target: ${{ matrix.target }}
+      - name: Install cargo-dist
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf \
+            https://github.com/axodotdev/cargo-dist/releases/download/v0.25.1/cargo-dist-installer.sh | sh
+      - name: Build artifacts
+        run: |
+          cargo dist build ${{ needs.plan.outputs.tag-flag }} \
+            --output-format=json \
+            --artifacts=local \
+            --target=${{ matrix.target }} > dist-manifest.json
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-${{ matrix.display_name }}
+          path: |
+            dist-manifest.json
+            *.tar.gz
+            *.zip
+            *.sha256
+
+  # Publish: create GitHub Release and upload all artifacts
+  publish-release:
+    name: publish-release
+    needs: [plan, build-local-artifacts]
+    if: ${{ needs.plan.outputs.publishing == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: artifacts
+          merge-multiple: true
+      - name: Install cargo-dist
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf \
+            https://github.com/axodotdev/cargo-dist/releases/download/v0.25.1/cargo-dist-installer.sh | sh
+      # TODO: cosign keyless signing — requires OIDC token and cosign binary.
+      # Uncomment when cosign is available in the runner environment:
+      # - name: Sign artifacts with cosign (keyless)
+      #   uses: sigstore/cosign-installer@v3
+      # - name: Sign
+      #   run: |
+      #     for f in artifacts/*.tar.gz artifacts/*.zip; do
+      #       cosign sign-blob --yes "$f" --bundle "${f}.cosign.bundle"
+      #     done
+      - name: Publish release
+        run: |
+          cargo dist publish ${{ needs.plan.outputs.tag-flag }} \
+            --output-format=json \
+            --artifacts=all \
+            --no-local-artifacts
