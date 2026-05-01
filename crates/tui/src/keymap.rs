@@ -13,7 +13,8 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     Quit,
-    Help,
+    ShowHelp,
+    CloseHelp,
     NextProject,
     PrevProject,
     SwitchView(View),
@@ -84,14 +85,14 @@ fn is_plain(key: &KeyEvent) -> bool {
 fn resolve_global(key: KeyEvent) -> Option<Action> {
     match (key.code, key.modifiers) {
         (KeyCode::Char('q'), m) if m.is_empty() => Some(Action::Quit),
-        (KeyCode::Char('?'), m) if m.is_empty() => Some(Action::Help),
+        (KeyCode::Char('?'), m) if m.is_empty() => Some(Action::ShowHelp),
         (KeyCode::Tab, m) if m.is_empty() => Some(Action::NextProject),
         (KeyCode::BackTab, _) => Some(Action::PrevProject),
         (KeyCode::Tab, m) if m.contains(KeyModifiers::SHIFT) => Some(Action::PrevProject),
         (KeyCode::Char('1'), m) if m.is_empty() => Some(Action::SwitchView(View::Dashboard)),
         (KeyCode::Char('2'), m) if m.is_empty() => Some(Action::SwitchView(View::Chat)),
         (KeyCode::Char('3'), m) if m.is_empty() => Some(Action::SwitchView(View::Alerts)),
-        (KeyCode::Char('4'), m) if m.is_empty() => Some(Action::SwitchView(View::Help)),
+        (KeyCode::Char('4'), m) if m.is_empty() => Some(Action::ShowHelp),
         (KeyCode::Char('r'), m) if m.is_empty() => Some(Action::ManualRefresh { all: false }),
         (KeyCode::Char('R'), m) if m.is_empty() || m == KeyModifiers::SHIFT => {
             Some(Action::ManualRefresh { all: true })

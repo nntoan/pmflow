@@ -2,6 +2,7 @@ use crate::keymap::{Action, Keymap};
 use crate::mouse::{HitRegion, HitTarget, MouseDispatcher, MouseOutcome};
 use crate::state::alerts_state::AlertsState;
 use crate::state::chat_state::ChatState;
+use crate::state::help_state::HelpState;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, MouseEvent};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
@@ -43,6 +44,7 @@ impl From<Action> for Msg {
 pub struct AppState {
     pub should_quit: bool,
     pub current_view: View,
+    pub previous_view: View,
     pub keymap: Keymap,
     pub mouse: MouseDispatcher,
     /// Hit regions registered during the *current* render pass.
@@ -53,6 +55,7 @@ pub struct AppState {
     pub pending_open_url: Option<String>,
     pub chat_state: ChatState<'static>,
     pub alerts_state: AlertsState,
+    pub help_state: HelpState,
 }
 
 impl Default for AppState {
@@ -66,12 +69,14 @@ impl AppState {
         Self {
             should_quit: false,
             current_view: View::Dashboard,
+            previous_view: View::Dashboard,
             keymap: Keymap::new(),
             mouse: MouseDispatcher::new(),
             hit_regions: Vec::new(),
             pending_open_url: None,
             chat_state: ChatState::new(),
             alerts_state: AlertsState::new(),
+            help_state: HelpState::new(),
         }
     }
 
@@ -100,6 +105,9 @@ impl AppState {
     }
 
     fn handle_key_event(&self, key: KeyEvent) -> Option<Msg> {
+        if self.current_view == View::Help {
+            return Some(Msg::Action(Action::CloseHelp));
+        }
         // Esc preserved as Quit in non-chat views to keep legacy behavior
         // (the typed `Keymap` does not bind Esc globally).
         if key.code == KeyCode::Esc && self.current_view != View::Chat {
@@ -125,9 +133,22 @@ impl AppState {
                 self.should_quit = true;
             }
             Msg::SwitchView(view) => {
+                if view == View::Help {
+                    self.previous_view = self.current_view;
+                }
                 self.current_view = view;
             }
             Msg::Tick => {}
+            Msg::Action(Action::ShowHelp) => {
+                if self.current_view != View::Help {
+                    self.previous_view = self.current_view;
+                    self.current_view = View::Help;
+                    self.help_state.scroll = 0;
+                }
+            }
+            Msg::Action(Action::CloseHelp) => {
+                self.current_view = self.previous_view;
+            }
             Msg::Action(Action::ScrollUp) if self.current_view == View::Alerts => {
                 self.alerts_state.select_prev();
             }
@@ -196,10 +217,11 @@ pub fn render(f: &mut Frame, app: &mut AppState) {
         crate::views::chat::render(f, chunks[1], &mut app.chat_state, None);
     } else if app.current_view == View::Alerts {
         crate::views::alerts::render(f, chunks[1], &mut app.alerts_state, &mut app.hit_regions);
+    } else if app.current_view == View::Help {
+        crate::views::help::render(f, chunks[1], &mut app.help_state);
     } else {
         let body_text = match app.current_view {
             View::Dashboard => "Dashboard View (T27-T30: Widgets pending)",
-            View::Help => "Help Overlay (T35: pending)",
             _ => "",
         };
         let body =
@@ -262,7 +284,7 @@ mod tests {
         let key_help = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::empty());
         assert_eq!(
             app.handle_key_event(key_help),
-            Some(Msg::Action(Action::Help))
+            Some(Msg::Action(Action::ShowHelp))
         );
 
         // Ignored
@@ -280,6 +302,9 @@ mod tests {
 
         app.update(Msg::SwitchView(View::Help));
         assert_eq!(app.current_view, View::Help);
+
+        app.update(Msg::Action(Action::CloseHelp));
+        assert_eq!(app.current_view, View::Chat);
 
         // Quit
         app.update(Msg::Quit);
