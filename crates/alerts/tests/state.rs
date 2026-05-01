@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use chrono::Utc;
-use pmflow_alerts::state::{parse_duration, AlertStateManager, AlertStateReader, AlertStatus};
+use pmflow_alerts::state::{parse_duration, AlertStateManager, AlertStateReader};
 use pmflow_cache::Cache;
 use tempfile::NamedTempFile;
 
