@@ -1,0 +1,73 @@
+# pmflow workspace .gitignore
+
+# ----- Reference / research material (NEVER commit) -----
+researchs/
+researchs/**
+
+# ----- Rust build artifacts -----
+target/
+**/*.rs.bk
+*.pdb
+
+# ----- Cargo -----
+# Lockfile is committed for binaries (pmflow ships as a binary)
+# but vendored deps and registry caches are not.
+.cargo/registry/
+.cargo/git/
+.cargo/.package-cache
+
+# ----- cargo-dist artifacts -----
+dist/
+
+# ----- IDE / editors -----
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ----- OS / shell -----
+Thumbs.db
+.envrc
+.direnv/
+
+# ----- pmflow runtime artifacts (NEVER commit) -----
+# Local secrets test fixtures
+*.local.yaml
+*.local.yml
+*.secret.*
+.env
+.env.*
+!.env.example
+
+# Cache database (per-machine)
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-journal
+
+# Logs (file-only logging dest)
+*.log
+logs/
+
+# ----- Test / fuzz / bench outputs -----
+fuzz/corpus/
+fuzz/artifacts/
+**/proptest-regressions/
+criterion/
+
+# ----- Coverage -----
+*.profraw
+*.profdata
+lcov.info
+coverage/
+tarpaulin-report.html
+
+# ----- Misc -----
+*.orig
+*.rej
+.sisyphus/evidence/
+.sisyphus/scratch/
