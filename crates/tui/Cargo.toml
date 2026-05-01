@@ -41,6 +41,8 @@ pmflow-cache = { version = "0.1.0", path = "../cache" }
 pmflow-orchestrator = { version = "0.1.0", path = "../orchestrator" }
 schemars = { workspace = true }
 chrono.workspace = true
+whoami = "2.1.2"
+open = "5.3.4"
 
 [dev-dependencies]
 tempfile = { workspace = true }
@@ -49,3 +51,7 @@ assert_cmd = { workspace = true }
 insta = { workspace = true }
 predicates = { workspace = true }
 tokio = { workspace = true }
+tui-textarea = "0.4"
+tui-scrollview = "0.2"
+tui-markdown = "0.2"
+pmflow-chat = { version = "0.1.0", path = "../chat" }
