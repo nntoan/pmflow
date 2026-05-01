@@ -8,3 +8,20 @@ authors.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+pmflow-common = { path = "../common" }
+pmflow-domain = { path = "../domain" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+html2md = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+wiremock = { workspace = true }
+insta = { workspace = true }
+serde_json = { workspace = true }

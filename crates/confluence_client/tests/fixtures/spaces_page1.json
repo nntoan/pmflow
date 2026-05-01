@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "key": "PMFLOW",
+      "name": "PMFlow Space",
+      "type": "global",
+      "description": {
+        "plain": { "value": "Main project space" }
+      }
+    },
+    {
+      "key": "ARCH",
+      "name": "Architecture",
+      "type": "global",
+      "description": {
+        "plain": { "value": "Architecture decisions" }
+      }
+    }
+  ],
+  "start": 0,
+  "limit": 50,
+  "size": 2
+}

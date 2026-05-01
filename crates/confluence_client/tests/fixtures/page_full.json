@@ -1,0 +1,24 @@
+{
+  "id": "123456",
+  "title": "Getting Started with pmflow",
+  "type": "page",
+  "space": {
+    "key": "PMFLOW",
+    "name": "PMFlow Space"
+  },
+  "version": {
+    "number": 3,
+    "by": { "displayName": "Alice" },
+    "when": "2024-01-15T10:00:00.000Z"
+  },
+  "body": {
+    "storage": {
+      "value": "<h1>Getting Started</h1><p>Welcome to <strong>pmflow</strong>.</p><ac:structured-macro ac:name=\"code\"><ac:plain-text-body><![CDATA[cargo build]]></ac:plain-text-body></ac:structured-macro>",
+      "representation": "storage"
+    },
+    "view": {
+      "value": "<h1>Getting Started</h1><p>Welcome to <strong>pmflow</strong>.</p><pre><code>cargo build</code></pre>",
+      "representation": "view"
+    }
+  }
+}

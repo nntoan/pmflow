@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "id": "123456",
+      "title": "Getting Started with pmflow",
+      "type": "page",
+      "space": {
+        "key": "PMFLOW",
+        "name": "PMFlow Space"
+      },
+      "version": {
+        "number": 3,
+        "by": { "displayName": "Alice" },
+        "when": "2024-01-15T10:00:00.000Z"
+      },
+      "body": {
+        "view": {
+          "value": "<h1>Getting Started</h1><p>Welcome to <strong>pmflow</strong>.</p>",
+          "representation": "view"
+        },
+        "storage": null
+      }
+    },
+    {
+      "id": "789012",
+      "title": "Architecture Overview",
+      "type": "page",
+      "space": {
+        "key": "PMFLOW",
+        "name": "PMFlow Space"
+      },
+      "version": {
+        "number": 1,
+        "by": { "displayName": "Bob" },
+        "when": "2024-01-10T08:00:00.000Z"
+      },
+      "body": {
+        "view": {
+          "value": "<h2>Architecture</h2><p>See <a href=\"/wiki/spaces/PMFLOW/pages/789012\">this page</a>.</p>",
+          "representation": "view"
+        },
+        "storage": null
+      }
+    }
+  ],
+  "start": 0,
+  "limit": 25,
+  "size": 2
+}
