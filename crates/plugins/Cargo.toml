@@ -8,3 +8,17 @@ authors.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+mlua = { workspace = true }
+pmflow-domain = { path = "../domain" }
+pmflow-common = { path = "../common" }
+notify = { workspace = true }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+sha2 = "0.10"
+chrono = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
