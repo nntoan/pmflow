@@ -37,6 +37,10 @@ pub enum Action {
     CycleSort,
     FilterInput,
     FilterChip(u8),
+    ReloadPlugin,
+    DisablePlugin,
+    EnablePlugin,
+    ViewSource,
 }
 
 /// The keymap. Exhaustive match on `(View, KeyEvent)` → `Action`.
@@ -72,6 +76,7 @@ impl Keymap {
         match view {
             View::Dashboard => resolve_dashboard(key),
             View::Alerts => resolve_alerts(key),
+            View::Plugins => resolve_plugins(key),
             View::Help => None,
             View::Chat => unreachable!(),
         }
@@ -93,6 +98,7 @@ fn resolve_global(key: KeyEvent) -> Option<Action> {
         (KeyCode::Char('2'), m) if m.is_empty() => Some(Action::SwitchView(View::Chat)),
         (KeyCode::Char('3'), m) if m.is_empty() => Some(Action::SwitchView(View::Alerts)),
         (KeyCode::Char('4'), m) if m.is_empty() => Some(Action::ShowHelp),
+        (KeyCode::Char('5'), m) if m.is_empty() => Some(Action::SwitchView(View::Plugins)),
         (KeyCode::Char('r'), m) if m.is_empty() => Some(Action::ManualRefresh { all: false }),
         (KeyCode::Char('R'), m) if m.is_empty() || m == KeyModifiers::SHIFT => {
             Some(Action::ManualRefresh { all: true })
@@ -131,6 +137,22 @@ fn resolve_alerts(key: KeyEvent) -> Option<Action> {
             let n = c.to_digit(10).unwrap() as u8;
             Some(Action::FilterChip(n))
         }
+        _ => None,
+    }
+}
+
+fn resolve_plugins(key: KeyEvent) -> Option<Action> {
+    if !is_plain(&key) {
+        return None;
+    }
+    match key.code {
+        KeyCode::Char('j') | KeyCode::Down => Some(Action::ScrollDown),
+        KeyCode::Char('k') | KeyCode::Up => Some(Action::ScrollUp),
+        KeyCode::Char('r') => Some(Action::ReloadPlugin),
+        KeyCode::Char('d') => Some(Action::DisablePlugin),
+        KeyCode::Char('e') => Some(Action::EnablePlugin),
+        KeyCode::Char('/') => Some(Action::FilterInput),
+        KeyCode::Enter => Some(Action::ViewSource),
         _ => None,
     }
 }

@@ -19,6 +19,7 @@ pub enum View {
     Chat,
     Alerts,
     Help,
+    Plugins,
 }
 
 /// Messages that can mutate the application state (Update in MVU).
@@ -56,6 +57,9 @@ pub struct AppState {
     pub chat_state: ChatState<'static>,
     pub alerts_state: AlertsState,
     pub help_state: HelpState,
+    pub plugins_state: crate::state::plugins_state::PluginsState,
+    pub plugin_integration: crate::plugin_integration::PluginIntegration,
+    pub toasts: crate::toast::ToastQueue,
 }
 
 impl Default for AppState {
@@ -77,7 +81,22 @@ impl AppState {
             chat_state: ChatState::new(),
             alerts_state: AlertsState::new(),
             help_state: HelpState::new(),
+            plugins_state: crate::state::plugins_state::PluginsState::new(),
+            plugin_integration: crate::plugin_integration::PluginIntegration::empty(),
+            toasts: crate::toast::ToastQueue::default(),
         }
+    }
+
+    pub fn boot_plugins(&mut self, config: &pmflow_common::config::Config) {
+        self.plugin_integration =
+            crate::plugin_integration::PluginIntegration::boot(config, &mut self.toasts);
+        self.plugins_state.set_rows(self.plugin_integration.rows());
+    }
+
+    pub fn poll_plugin_events(&mut self) {
+        self.plugin_integration.poll_events(&mut self.toasts);
+        self.plugins_state.set_rows(self.plugin_integration.rows());
+        self.toasts.tick();
     }
 
     /// Clear hit regions at the start of every render frame.
@@ -184,6 +203,21 @@ impl AppState {
                     self.pending_open_url = Some(sel.url.clone());
                 }
             }
+            Msg::Action(Action::ScrollUp) if self.current_view == View::Plugins => {
+                self.plugins_state.select_prev();
+            }
+            Msg::Action(Action::ScrollDown) if self.current_view == View::Plugins => {
+                self.plugins_state.select_next();
+            }
+            Msg::Action(Action::ChatSubmit) if self.current_view == View::Chat => {
+                let text = self.chat_state.input.lines().join("\n");
+                let trimmed = text.trim();
+                if trimmed == "/plugins" {
+                    self.chat_state.input = tui_textarea::TextArea::default();
+                    self.previous_view = self.current_view;
+                    self.current_view = View::Plugins;
+                }
+            }
             Msg::Action(_) => {
                 // Action variants without dedicated state changes are
                 // forwarded to view-specific handlers (T29+). No-op here.
@@ -219,6 +253,8 @@ pub fn render(f: &mut Frame, app: &mut AppState) {
         crate::views::alerts::render(f, chunks[1], &mut app.alerts_state, &mut app.hit_regions);
     } else if app.current_view == View::Help {
         crate::views::help::render(f, chunks[1], &mut app.help_state);
+    } else if app.current_view == View::Plugins {
+        crate::views::plugins::render(f, chunks[1], &mut app.plugins_state);
     } else {
         let body_text = match app.current_view {
             View::Dashboard => "Dashboard View (T27-T30: Widgets pending)",
