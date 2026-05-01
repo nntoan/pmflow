@@ -1,3 +1,6 @@
+pub mod config;
+
+use self::config::ConfigCommands as LibConfigCommands;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -23,12 +26,7 @@ pub enum Commands {
 #[derive(Debug, clap::Args)]
 pub struct ConfigArgs {
     #[command(subcommand)]
-    pub command: ConfigCommands,
-}
-
-#[derive(Debug, Subcommand)]
-pub enum ConfigCommands {
-    Schema,
+    pub command: LibConfigCommands,
 }
 
 #[derive(Debug, clap::Args)]

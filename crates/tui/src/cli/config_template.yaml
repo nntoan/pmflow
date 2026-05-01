@@ -1,0 +1,82 @@
+# pmflow configuration template
+
+# Jira connection settings
+jira:
+  # Base URL of your Jira instance (e.g. https://your-org.atlassian.net)
+  base_url: "https://example.atlassian.net"
+  # Project key (e.g. PROJ)
+  project_key: "PROJ"
+
+# Bitbucket connection settings
+bitbucket:
+  base_url: "https://bitbucket.org"
+  workspace: "my-workspace"
+
+# Confluence connection settings
+confluence:
+  base_url: "https://confluence.example.com"
+  space_key: "SPACE"
+
+# Tempo (time tracking) settings
+tempo:
+  base_url: "https://tempo.example.com"
+
+# LLM provider settings for AI features
+llm:
+  provider: "openai"
+  base_url: "https://api.openai.com/v1"
+  model: "gpt-4"
+  max_tokens: 2000
+
+# Project filtering
+projects:
+  include: []
+  exclude: []
+  overrides: {}
+
+# UI Dashboard settings
+dashboards:
+  zones: ["main", "sidebar"]
+  widgets: ["tickets", "stats"]
+
+# Alert thresholds
+alerts:
+  thresholds:
+    cpu: 80.0
+    memory: 90.0
+
+# Notification settings
+notifications:
+  desktop: true
+  teams_webhook_url: null
+  webhook_url: null
+  throttle_seconds: 60
+
+# Plugin search paths
+plugins:
+  paths: []
+
+# Chat/AI assistant settings
+chat:
+  default_depth: 3
+  confirm_above_tokens: 1000
+
+# TUI (terminal UI) settings
+tui:
+  mouse: true
+  timezone: "UTC"
+  keymap_vi: true
+
+# HTTP client settings
+http:
+  max_concurrent: 10
+
+# TLS/SSL settings
+tls:
+  danger_accept_invalid_certs: false
+  ca_bundle_path: null
+
+# Logging settings
+logging:
+  level: "info"
+  retention_days: 7

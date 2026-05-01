@@ -1,0 +1,7 @@
+jira:
+  base_url: "https://example.atlassian.net"
+  project_key: "PROJ"
+  unknown_field_xyz: "this field does not exist in Config"
+
+logging:
+  level: [1, 2, 3]

@@ -2,7 +2,7 @@ mod cli;
 
 use anyhow::Result;
 use clap::Parser;
-use cli::{Cli, Commands, ConfigCommands, FieldsCommands};
+use cli::{Cli, Commands, FieldsCommands};
 use crossterm::{
     event::{self, DisableMouseCapture, EnableMouseCapture},
     execute,
@@ -41,12 +41,7 @@ async fn main() -> Result<()> {
             }
             Ok(())
         }
-        Some(Commands::Config(args)) => match args.command {
-            ConfigCommands::Schema => {
-                println!("{}", pmflow_common::config::Config::json_schema());
-                Ok(())
-            }
-        },
+        Some(Commands::Config(args)) => cli::config::handle_config_cmd(args.command),
         Some(Commands::Fields(args)) => {
             let cfg = pmflow_common::config::load_config(args.config.clone())?;
             run_fields_cmd(args.command, &cfg, args.config).await

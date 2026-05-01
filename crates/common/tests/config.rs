@@ -66,7 +66,7 @@ logging:
 fn missing_required_field_uses_default() {
     // All fields have defaults; missing fields should not error
     let cfg = load_config_from_str("{}").expect("empty config should use defaults");
-    assert_eq!(cfg.logging.retention_days, 0); // default u32
+    assert_eq!(cfg.logging.retention_days, 7);
 }
 
 #[test]
