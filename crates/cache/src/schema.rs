@@ -1,0 +1,1 @@
+pub const MAX_CONFLUENCE_BODY_BYTES: usize = 1024 * 1024;

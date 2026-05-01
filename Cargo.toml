@@ -18,7 +18,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 serde = { version = "1.0", features = ["derive"] }
 serde_yaml = "0.9"
 serde_json = "1.0"
-sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "chrono"] }
+sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "macros", "chrono", "migrate"] }
 # TODO(T14): finalise plugin backend (mlua/luajit/rhai)
 mlua = { version = "0.10", features = ["lua54", "vendored"] }
 notify-rust = "4"
