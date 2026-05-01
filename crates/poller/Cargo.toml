@@ -1,5 +1,5 @@
 [package]
-name = "pmflow_poller"
+name = "pmflow-poller"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
