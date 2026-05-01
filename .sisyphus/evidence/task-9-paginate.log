@@ -1,0 +1,2 @@
+search_paginates: 2 HTTP calls, total 75 issues collected (50+25)
+cargo test: 1 passed, 23 filtered out (8 suites, 0.03s)
