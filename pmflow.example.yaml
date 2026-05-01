@@ -1,0 +1,75 @@
+# pmflow.example.yaml — full configuration reference
+# Copy to ~/.config/pmflow/pmflow.yaml and edit as needed.
+# Credentials (tokens/passwords) are NOT stored here — use `pmflow auth set` to store in OS keyring.
+
+jira:
+  base_url: https://jira.example.com
+  project_key: PROJ
+
+bitbucket:
+  base_url: https://bitbucket.example.com
+  workspace: myworkspace
+
+confluence:
+  base_url: https://confluence.example.com
+  space_key: DOCS
+
+tempo:
+  base_url: https://tempo.example.com
+
+llm:
+  provider: openai
+  model: gpt-4o
+  max_tokens: 4096
+
+projects:
+  include:
+    - PROJ1
+    - PROJ2
+  exclude:
+    - ARCHIVED
+  overrides:
+    PROJ1: "My Project One"
+
+dashboards:
+  zones:
+    - left
+    - right
+  widgets:
+    - burndown
+    - velocity
+
+alerts:
+  thresholds:
+    sla_breach: 0.9
+    cycle_time_days: 5.0
+
+notifications:
+  desktop: true
+  teams_webhook_url: ${TEAMS_WEBHOOK_URL:-}
+  webhook_url: ${PMFLOW_WEBHOOK_URL:-}
+  throttle_seconds: 300
+
+plugins:
+  paths:
+    - ~/.local/share/pmflow/plugins
+
+chat:
+  default_depth: 5
+  confirm_above_tokens: 2000
+
+tui:
+  mouse: true
+  timezone: UTC
+  keymap_vi: false
+
+http:
+  max_concurrent: 4
+
+tls:
+  danger_accept_invalid_certs: false
+  # ca_bundle_path: /etc/ssl/certs/ca-certificates.crt
+
+logging:
+  level: info
+  retention_days: 7
