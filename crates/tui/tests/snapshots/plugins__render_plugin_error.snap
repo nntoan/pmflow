@@ -1,0 +1,24 @@
+---
+source: crates/tui/tests/plugins.rs
+expression: terminal.backend()
+---
+"┌Plugin Error: my_plugin───────────────────────────────────────────────────────┐"
+"│Plugin returned invalid render-spec: unknown kind: XYZ                        │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"└──────────────────────────────────────────────────────────────────────────────┘"
