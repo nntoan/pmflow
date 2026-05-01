@@ -13,6 +13,7 @@ pmflow-domain = { path = "../domain" }
 pmflow-common = { path = "../common" }
 notify = { workspace = true }
 tokio = { workspace = true }
+futures = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 async-trait = { workspace = true }

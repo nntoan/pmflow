@@ -9,4 +9,5 @@ pmflow-jira_client
 pmflow-llm
 pmflow_orchestrator
 pmflow-plugins
+pmflow_poller
 pmflow-tui

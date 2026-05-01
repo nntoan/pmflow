@@ -7,7 +7,6 @@ use std::rc::Rc;
 use mlua::{Lua, Table};
 use pmflow_common::config::PluginsConfig;
 use sha2::{Digest, Sha256};
-use tokio::runtime::{Builder, Handle};
 use tracing::{error, warn};
 
 use crate::error::{lua_error, PluginError, Result};
@@ -182,7 +181,7 @@ impl PluginHost {
                 .iter()
                 .filter(|hook| hook.event == event.kind)
             {
-                if let Err(err) = block_on(hook.fire(&plugin.lua, event.clone())) {
+                if let Err(err) = block_on_hook(hook.fire(&plugin.lua, event.clone())) {
                     self.record_error(plugin, err);
                 } else {
                     plugin.consecutive_errors.set(0);
@@ -432,13 +431,6 @@ fn plugin_id(path: &Path, content: &str) -> String {
     format!("{stem}-{}", &digest[..8])
 }
 
-fn block_on<T>(future: impl std::future::Future<Output = T>) -> T {
-    if let Ok(handle) = Handle::try_current() {
-        handle.block_on(future)
-    } else {
-        match Builder::new_current_thread().enable_time().build() {
-            Ok(runtime) => runtime.block_on(future),
-            Err(err) => panic!("tokio current-thread runtime build failed: {err}"),
-        }
-    }
+fn block_on_hook<T>(future: impl std::future::Future<Output = T>) -> T {
+    futures::executor::block_on(future)
 }
