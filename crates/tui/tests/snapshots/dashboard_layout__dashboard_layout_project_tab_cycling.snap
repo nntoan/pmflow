@@ -1,0 +1,64 @@
+---
+source: crates/tui/tests/dashboard_layout.rs
+expression: "test_render(&model, 200, 60)"
+---
+pmflow v0.1.0 │ Project: BAR (3/5) │ Sprint: Sprint 8 │ Day 5/10                                                                                                                                        
+ PRJ │ FOO │ BAR                                                                                                                                                                                        
+Sprint Progress - Sprint 8                                                      Open Bugs by Severity                                       ┌C1: Cycle Time────────────────────────────────────────────┐
+████████████████████████████████████████████████████████████████                Severity               Count              7d Delta          │Median: 3.5d | P90: 8.2d | vs 30d: ▼ 0.5d                 │
+██████████████████████Day 5 of 10 | 12/15 tickets (80%) = ██████                Blocker                1                  = 0               │    ███ ▂▂▂                                               │
+████████████████████████████████████████████████████████████████                Critical               2                  ▼ -1              │▄▄▄ ███ ███                                               │
+Commitment vs Delivery                                                          Major                  5                  ▲ +2              │10█ 20█ 15█ ▆5▆ ▂2▂                                       │
+committed=15 / delivered=12 (80%) | Spillover: 3 tickets, 14.0h                 Minor                  10                 = 0               │ 1   2   3   4   5   6   7   8   9  10                    │
+                                                                                Trivial                3                  ▲ +1              └──────────────────────────────────────────────────────────┘
+Spillover Risk                                                                  Reopened Tickets                                            ┌C2: Throughput Trend──────────────────────────────────────┐
+KEY              Assignee              Remaining        Status                  Reopened: 3 (APP-1, APP-2, APP-3)                           │Current: 42 | Avg: 38.5 ▲                                 │
+APP-1            Alice                 8.0h             In Progress                                                                         │▆▇▇█                                                      │
+                                                                                Escaped Defects                                             └──────────────────────────────────────────────────────────┘
+                                                                                2 escaped defects detected                                  ┌C3: WIP & Aging───────────────────────────────────────────┐
+                                                                                                                                            │WIP: 24/30 ▼ | Stale (>14d): 3                            │
+                                                                                PR Review Latency (14d)                                     │██████  ▄▄▄▄▄▄                                            │
+                                                                                Median: 4.5h | p90: 12.0h                                   │██10██  ██8███  ▆▆4▆▆▆  ▃▃2▃▃▃                            │
+                                                                                                                                            │ <3d     3-7d   7-14d    14d+                             │
+                                                                                Build Failures                                              └──────────────────────────────────────────────────────────┘
+                                                                                CI integration not configured (V2)                          ┌C4: Review Load───────────────────────────────────────────┐
+                                                                                                                                            │Reviewer                                 Open PRs         │
+                                                                                                                                            │alice                                    5                │
+                                                                                                                                            │bob                                      4                │
+                                                                                                                                            │                                                          │
+                                                                                                                                            └──────────────────────────────────────────────────────────┘
+                                                                                                                                            ┌C5: Engagement────────────────────────────────────────────┐
+                                                                                                                                            │Active Participants (7d): 6 | Recent Activity: 8          │
+                                                                                                                                            └──────────────────────────────────────────────────────────┘
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+                                                                                                                                                                                                        
+Estimate Burn                                                                                                                                                                                           
+█▆▄▃▁                                                                                                                                                                                                   
+██████                                                                                                                                                                                                  
+Underperforming: 5.0h behind ideal pace                                                                                                                                                                 
+Last sync: 2m ago │ Active alerts: 1 │ q quit │ ? help │ tab proj
