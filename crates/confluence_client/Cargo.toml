@@ -18,7 +18,7 @@ reqwest = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 url = { workspace = true }
-html2md = { workspace = true }
+htmd = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }
