@@ -1,0 +1,22 @@
+---
+source: crates/tui/tests/zone_b.rs
+expression: test_render(Some(&model))
+---
+Open Bugs by Severity                                                           
+Severity                       Count                    7d Delta                
+Blocker                        0                        = 0                     
+Critical                       0                        = 0                     
+Major                          0                        = 0                     
+Minor                          0                        = 0                     
+Trivial                        0                        = 0                     
+Reopened Tickets                                                                
+Reopened: 2 (APP-123, APP-456)                                                  
+                                                                                
+Escaped Defects                                                                 
+1 escaped defects detected                                                      
+                                                                                
+PR Review Latency (14d)                                                         
+Median: 4.5h | p90: 12.0h                                                       
+                                                                                
+Build Failures                                                                  
+CI integration not configured (V2)
