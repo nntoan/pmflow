@@ -62,6 +62,7 @@ impl NotificationChannel for DesktopChannel {
 }
 
 #[cfg(test)]
+#[derive(Default)]
 pub struct MockDesktopChannel {
     pub sent: std::sync::Mutex<Vec<NotificationPayload>>,
 }
@@ -69,9 +70,7 @@ pub struct MockDesktopChannel {
 #[cfg(test)]
 impl MockDesktopChannel {
     pub fn new() -> Self {
-        Self {
-            sent: std::sync::Mutex::new(Vec::new()),
-        }
+        Self::default()
     }
 }
 
