@@ -26,6 +26,7 @@ use tracing::warn;
 pub struct JiraConfig {
     pub base_url: String,
     pub project_key: String,
+    pub api_token: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
@@ -121,11 +122,20 @@ pub struct TlsConfig {
     pub ca_bundle_path: Option<PathBuf>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct LoggingConfig {
     pub level: String,
     pub retention_days: u32,
+}
+
+impl Default for LoggingConfig {
+    fn default() -> Self {
+        Self {
+            level: "info".to_string(),
+            retention_days: 7,
+        }
+    }
 }
 
 // ─── Root Config ─────────────────────────────────────────────────────────────
@@ -269,6 +279,41 @@ pub fn load_config_from_str(yaml: &str) -> Result<Config> {
     let substituted = substitute_env_in_value(raw);
     let cfg: Config =
         serde_yaml::from_value(substituted).context("failed to deserialize config")?;
+    Ok(cfg)
+}
+
+/// Strictly validate a config file: parses YAML, applies env substitution,
+/// and rejects any unknown fields. Used by `pmflow config validate`.
+pub fn validate_config_strict(cli_path: Option<PathBuf>) -> Result<Config> {
+    let shared = resolve_shared_path(cli_path);
+    let path = shared.context("no config file found")?;
+    if !path.exists() {
+        anyhow::bail!("config file not found: {}", path.display());
+    }
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("failed to read {}", path.display()))?;
+    let raw: serde_yaml::Value = serde_yaml::from_str(&text)
+        .with_context(|| format!("malformed YAML in {}", path.display()))?;
+    let substituted = substitute_env_in_value(raw);
+    let json_val: serde_json::Value = serde_json::to_value(&substituted)
+        .context("failed to convert YAML to JSON for strict validation")?;
+
+    let mut unknown: Vec<String> = Vec::new();
+    let _: Config = serde_ignored::deserialize(json_val.clone(), |path| {
+        unknown.push(path.to_string());
+    })
+    .with_context(|| format!("failed to deserialize {}", path.display()))?;
+
+    if !unknown.is_empty() {
+        anyhow::bail!(
+            "unknown field(s) in {}: {}",
+            path.display(),
+            unknown.join(", ")
+        );
+    }
+
+    let cfg: Config = serde_json::from_value(json_val)
+        .context("failed to deserialize config after strict check")?;
     Ok(cfg)
 }
 

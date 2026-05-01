@@ -1,0 +1,24 @@
+jira:
+  base_url: "https://example.atlassian.net"
+  project_key: "PROJ"
+
+bitbucket:
+  base_url: "https://bitbucket.org"
+  workspace: "myworkspace"
+
+confluence:
+  base_url: "https://example.atlassian.net/wiki"
+  space_key: "TEAM"
+
+tempo:
+  base_url: "https://api.tempo.io"
+
+llm:
+  provider: "openai"
+  base_url: ""
+  model: "gpt-4o"
+  max_tokens: 4096
+
+logging:
+  level: "info"
+  retention_days: 7

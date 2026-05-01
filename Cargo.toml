@@ -61,6 +61,7 @@ tempfile = "3"
 figment = { version = "0.10", features = ["yaml", "env"] }
 schemars = { version = "0.8", features = ["chrono"] }
 serde_with = "3"
+serde_ignored = "0.1"
 dirs = "5"
 url = { version = "2", features = ["serde"] }
 reqwest-middleware = "0.3"
