@@ -20,8 +20,8 @@ tokio = { workspace = true }
 tracing.workspace = true
 chrono.workspace = true
 regex.workspace = true
-futures = "0.3"
-async-stream = "0.3"
+futures = { workspace = true }
+async-stream = { workspace = true }
 base64 = "0.22"
 
 [dev-dependencies]
@@ -29,4 +29,4 @@ tokio = { workspace = true }
 wiremock.workspace = true
 insta = { workspace = true }
 serde_json.workspace = true
-futures = "0.3"
+futures = { workspace = true }
