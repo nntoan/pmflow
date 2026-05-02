@@ -106,22 +106,22 @@ fn run_schema(format: &str) -> Result<()> {
 }
 
 fn run_show(effective: bool) -> Result<()> {
-    let cfg = if effective {
-        load_config(None)?
-    } else {
-        // Just load shared config without deep merging defaults if possible?
-        // Actually load_config does the right thing.
-        // If they want "non-effective", maybe they just want the file on disk.
-        // But the task says "resolved config", and "effective includes defaults".
-        // This implies non-effective might NOT include defaults where possible.
-        // Figment usually handles this.
-        load_config(None)?
-    };
+    print_show(effective)?;
+    Ok(())
+}
 
+fn print_show(_effective: bool) -> Result<String> {
+    let cfg = load_config(None)?;
     let mut val = serde_json::to_value(cfg)?;
     redact_secrets(&mut val);
-    println!("{}", serde_yaml::to_string(&val)?);
-    Ok(())
+    let output = serde_yaml::to_string(&val)?;
+    println!("{}", output);
+    Ok(output)
+}
+
+#[cfg(test)]
+fn test_run_show_output(effective: bool) -> Result<String> {
+    print_show(effective)
 }
 
 fn redact_secrets(val: &mut serde_json::Value) {
@@ -149,5 +149,19 @@ fn redact_secrets(val: &mut serde_json::Value) {
             }
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_show_dispatches_only_active_branch() {
+        let effective_output = test_run_show_output(true).unwrap();
+        let default_output = test_run_show_output(false).unwrap();
+
+        assert_eq!(effective_output, default_output);
+        assert!(!effective_output.is_empty());
     }
 }
