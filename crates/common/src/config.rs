@@ -15,6 +15,7 @@ use figment::providers::{Format, Yaml};
 use figment::Figment;
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use schemars::JsonSchema;
+use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use tracing::warn;
@@ -26,7 +27,37 @@ use tracing::warn;
 pub struct JiraConfig {
     pub base_url: String,
     pub project_key: String,
-    pub api_token: Option<String>,
+    #[serde(
+        serialize_with = "serialize_optional_secret_string",
+        deserialize_with = "deserialize_optional_secret_string"
+    )]
+    #[schemars(schema_with = "optional_secret_string_schema")]
+    pub api_token: Option<SecretString>,
+}
+
+fn deserialize_optional_secret_string<'de, D>(deserializer: D) -> Result<Option<SecretString>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::<String>::deserialize(deserializer).map(|token| token.map(SecretString::new))
+}
+
+fn serialize_optional_secret_string<S>(
+    token: &Option<SecretString>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    if token.is_some() {
+        serializer.serialize_some("***")
+    } else {
+        serializer.serialize_none()
+    }
+}
+
+fn optional_secret_string_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+    <Option<String> as JsonSchema>::json_schema(gen)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
@@ -346,6 +377,28 @@ fn deep_merge(a: serde_yaml::Value, b: serde_yaml::Value) -> serde_yaml::Value {
             serde_yaml::Value::Mapping(ma)
         }
         (_, b) => b,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_token_debug_does_not_leak_secret() {
+        let cfg = Config {
+            jira: JiraConfig {
+                base_url: "https://example.atlassian.net".into(),
+                project_key: "OPS".into(),
+                api_token: Some(SecretString::new("super-secret-token-xyz".into())),
+            },
+            ..Default::default()
+        };
+
+        let dbg = format!("{:?}", cfg);
+
+        assert!(!dbg.contains("super-secret-token-xyz"));
+        assert!(dbg.contains("REDACTED") || dbg.contains("Some"));
     }
 }
 

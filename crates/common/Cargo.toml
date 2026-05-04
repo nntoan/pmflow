@@ -18,6 +18,7 @@ schemars = { workspace = true }
 notify = { workspace = true }
 keyring = { workspace = true }
 zeroize = { workspace = true }
+secrecy = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 tracing-appender = { workspace = true }
