@@ -69,10 +69,12 @@ reqwest-middleware = "0.3"
 reqwest-retry = "0.6"
 once_cell = "1.20"
 regex = "1.11"
+secrecy = "0.10.3"
 htmd = "0.5.4"
 tiktoken-rs = "~0.6"
 sha2 = "~0.10"
 ratatui-textarea = "0.8"
+md-tui = { version = "0.10", default-features = false }
 
 [profile.release]
 opt-level = 3

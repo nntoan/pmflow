@@ -3,32 +3,32 @@ source: crates/tui/tests/help_view.rs
 expression: "render_help(&mut state, 100, 30)"
 ---
 ┌ pmflow Help ─────────────────────────────────────────────────────────────────────────────────────┐
-│# pmflow Keymap                                                                                   │
+│pmflow Keymap                                                                                     │
 │                                                                                                  │
-│V1 has no remapping. Bindings are hard-coded in crates/tui/src/keymap.rs.                         │
-│Future user-defined bindings will live under config.keymap                                        │
-│(see crates/cli/src/config.rs).                                                                   │
+│V1 has no remapping. Bindings are hard-coded in crates/tui/src/keymap.rs. Future user-defined bind│
 │                                                                                                  │
-│Ctrl-C always quits, regardless of view (including while typing in chat).                         │
-│View-specific keys (e.g. j/k) never fire while typing in Chat.                                    │
+│Ctrl-C always quits, regardless of view (including while typing in chat). View-specific keys (e.g.│
 │                                                                                                  │
 │## Global (active in Dashboard, Alerts, Help)                                                     │
 │                                                                                                  │
-│| Key                | Action                            |                                        │
-│| ------------------ | --------------------------------- |                                        │
-│| q                | Quit                              |                                          │
-│| Ctrl-C           | Quit (everywhere, incl. chat)     |                                          │
-│| ?                | Help overlay                      |                                          │
-│| Tab              | Next project                      |                                          │
-│| Shift-Tab        | Prev project                      |                                          │
-│| 1                | Switch to Dashboard               |                                          │
-│| 2                | Switch to Chat                    |                                          │
-│| 3                | Switch to Alerts                  |                                          │
-│| 4                | Switch to Help                    |                                          │
-│| r                | Manual refresh current project    |                                          │
-│| R / Shift-R    | Manual refresh all projects       |                                            │
+│Key Action                                                                                        │
+│q Quit                                                                                            │
+│Ctrl-C Quit (everywhere, incl. chat)                                                              │
+│? Help overlay                                                                                    │
+│Tab Next project                                                                                  │
+│Shift-Tab Prev project                                                                            │
+│1 Switch to Dashboard                                                                             │
+│2 Switch to Chat                                                                                  │
+│3 Switch to Alerts                                                                                │
+│4 Switch to Help                                                                                  │
+│r Manual refresh current project                                                                  │
+│R / Shift-R Manual refresh all projects                                                           │
 │                                                                                                  │
 │## Dashboard                                                                                      │
 │                                                                                                  │
-│| Key            | Action                               |                                         │
+│Key Action                                                                                        │
+│j / Down Scroll down within focused zone                                                          │
+│k / Up Scroll up                                                                                  │
+│h / Left Focus previous zone                                                                      │
+│l / Right Focus next zone                                                                         │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
