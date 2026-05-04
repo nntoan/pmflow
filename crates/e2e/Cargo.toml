@@ -35,5 +35,5 @@ serde_json = { workspace = true }
 sqlx = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
-tui-textarea = "0.4"
+ratatui-textarea = { workspace = true }
 wiremock = { workspace = true }

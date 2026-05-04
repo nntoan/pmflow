@@ -254,7 +254,7 @@ pub fn render(
             .set_cursor_style(Style::default().add_modifier(Modifier::REVERSED));
     }
 
-    f.render_widget(state.input.widget(), chunks[2]);
+    f.render_widget(&state.input, chunks[2]);
 
     // 4. Reverse search overlay
     if let Some(rs) = reverse_search {

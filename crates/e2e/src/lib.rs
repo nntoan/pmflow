@@ -336,7 +336,7 @@ impl<'a> Driver<'a> {
     async fn submit_chat(&mut self) -> Result<()> {
         let query = self.app.app.chat_state.input.lines().join("\n");
         let trimmed = query.trim().to_owned();
-        self.app.app.chat_state.input = tui_textarea::TextArea::default();
+        self.app.app.chat_state.input = ratatui_textarea::TextArea::default();
         if trimmed == "/depth full" {
             self.app.app.chat_state.depth = Depth::Full;
             self.app.app.chat_state.mode = ChatMode::SlashCommand;

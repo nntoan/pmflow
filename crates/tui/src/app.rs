@@ -213,7 +213,7 @@ impl AppState {
                 let text = self.chat_state.input.lines().join("\n");
                 let trimmed = text.trim();
                 if trimmed == "/plugins" {
-                    self.chat_state.input = tui_textarea::TextArea::default();
+                    self.chat_state.input = ratatui_textarea::TextArea::default();
                     self.previous_view = self.current_view;
                     self.current_view = View::Plugins;
                 }
