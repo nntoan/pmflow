@@ -43,7 +43,7 @@ schemars = { workspace = true }
 chrono.workspace = true
 whoami = "1.0.0"
 open = "5.3.4"
-tui-textarea = { workspace = true }
+ratatui-textarea = { workspace = true }
 tui-input = "0.9"
 pmflow-alerts = { version = "0.1.0", path = "../alerts" }
 notify = { workspace = true }
@@ -56,7 +56,7 @@ assert_cmd = { workspace = true }
 insta = { workspace = true }
 predicates = { workspace = true }
 tokio = { workspace = true }
-tui-textarea = { workspace = true }
+ratatui-textarea = { workspace = true }
 tui-scrollview = "0.2"
 tui-markdown = "0.2"
 pmflow-chat = { version = "0.1.0", path = "../chat" }

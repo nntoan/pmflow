@@ -26,7 +26,7 @@ authors = ["pmflow contributors"]
 rust-version = "1.75"
 
 [workspace.dependencies]
-ratatui = "0.29"
+ratatui = "0.30"
 crossterm = "0.27"
 clap = { version = "4", features = ["derive"] }
 dialoguer = "0.11"
@@ -72,7 +72,7 @@ regex = "1.11"
 htmd = "0.5.4"
 tiktoken-rs = "~0.6"
 sha2 = "~0.10"
-tui-textarea = "0.4"
+ratatui-textarea = "0.8"
 
 [profile.release]
 opt-level = 3

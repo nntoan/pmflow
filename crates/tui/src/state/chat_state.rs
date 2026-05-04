@@ -1,4 +1,4 @@
-use tui_textarea::TextArea;
+use ratatui_textarea::TextArea;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Depth {
