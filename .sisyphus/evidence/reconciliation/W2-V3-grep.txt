@@ -1,0 +1,10 @@
+Command: rtk grep -nE 'println!|eprintln!|print!|eprint!' crates/tui/src/main.rs
+
+Matches in crates/tui/src/main.rs:
+80:            println!("{}:", label);
+84:                println!("  {logical:<25} {jira_id}");
+86:            println!("\nEffective (after YAML overrides):");
+90:                println!("  {logical:<25} {jira_id}");
+
+Alternate-screen init line: 140
+All matches are pre-init.
