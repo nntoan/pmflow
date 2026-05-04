@@ -3,22 +3,22 @@ source: crates/tui/tests/help_view.rs
 expression: "render_help(&mut state, 72, 20)"
 ---
 ┌ pmflow Help ─────────────────────────────────────────────────────────┐
-│                                                                      │
-│## Global (active in Dashboard, Alerts, Help)                         │
-│                                                                      │
-│| Key                | Action                            |            │
-│| ------------------ | --------------------------------- |            │
-│| q                | Quit                              |              │
-│| Ctrl-C           | Quit (everywhere, incl. chat)     |              │
-│| ?                | Help overlay                      |              │
-│| Tab              | Next project                      |              │
-│| Shift-Tab        | Prev project                      |              │
-│| 1                | Switch to Dashboard               |              │
-│| 2                | Switch to Chat                    |              │
-│| 3                | Switch to Alerts                  |              │
-│| 4                | Switch to Help                    |              │
-│| r                | Manual refresh current project    |              │
-│| R / Shift-R    | Manual refresh all projects       |                │
+│Key Action                                                            │
+│q Quit                                                                │
+│Ctrl-C Quit (everywhere, incl. chat)                                  │
+│? Help overlay                                                        │
+│Tab Next project                                                      │
+│Shift-Tab Prev project                                                │
+│1 Switch to Dashboard                                                 │
+│2 Switch to Chat                                                      │
+│3 Switch to Alerts                                                    │
+│4 Switch to Help                                                      │
+│r Manual refresh current project                                      │
+│R / Shift-R Manual refresh all projects                               │
 │                                                                      │
 │## Dashboard                                                          │
+│                                                                      │
+│Key Action                                                            │
+│j / Down Scroll down within focused zone                              │
+│k / Up Scroll up                                                      │
 └──────────────────────────────────────────────────────────────────────┘

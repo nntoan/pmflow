@@ -48,6 +48,7 @@ tui-input = "0.9"
 pmflow-alerts = { version = "0.1.0", path = "../alerts" }
 notify = { workspace = true }
 notify-debouncer-mini = "0.4"
+md-tui = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
@@ -58,5 +59,5 @@ predicates = { workspace = true }
 tokio = { workspace = true }
 ratatui-textarea = { workspace = true }
 tui-scrollview = "0.2"
-tui-markdown = "0.2"
 pmflow-chat = { version = "0.1.0", path = "../chat" }
+tracing-subscriber = { workspace = true }

@@ -1,4 +1,5 @@
 use crate::state::help_state::HelpState;
+use md_tui::parser::parse_markdown;
 use ratatui::{
     layout::Margin,
     layout::Rect,
@@ -9,99 +10,13 @@ use ratatui::{
 };
 
 fn render_markdown(text: &str) -> Text<'static> {
-    let mut lines = Vec::new();
-    let mut in_code_block = false;
-
-    for raw_line in text.lines() {
-        if raw_line.starts_with("```") {
-            in_code_block = !in_code_block;
-            let lang = raw_line.trim_start_matches("```").trim();
-            let style = Style::default()
-                .fg(Color::DarkGray)
-                .add_modifier(Modifier::ITALIC);
-            lines.push(Line::from(vec![Span::styled(
-                if in_code_block {
-                    format!("╭─ code ({})", lang)
-                } else {
-                    "╰─".to_string()
-                },
-                style,
-            )]));
-            continue;
-        }
-
-        if in_code_block {
-            lines.push(Line::from(vec![Span::styled(
-                raw_line.to_string(),
-                Style::default().fg(Color::Cyan),
-            )]));
-            continue;
-        }
-
-        let mut spans = Vec::new();
-        let mut current_text = String::new();
-        let mut is_bold = false;
-        let mut is_code = false;
-
-        let chars: Vec<char> = raw_line.chars().collect();
-        let mut i = 0;
-
-        while i < chars.len() {
-            if i + 1 < chars.len() && chars[i] == '*' && chars[i + 1] == '*' {
-                if !current_text.is_empty() {
-                    let mut style = Style::default();
-                    if is_code {
-                        style = style.fg(Color::Cyan);
-                    }
-                    if is_bold {
-                        style = style.add_modifier(Modifier::BOLD);
-                    }
-                    spans.push(Span::styled(current_text.clone(), style));
-                    current_text.clear();
-                }
-                is_bold = !is_bold;
-                i += 2;
-                continue;
-            } else if chars[i] == '`' {
-                if !current_text.is_empty() {
-                    let mut style = Style::default();
-                    if is_code {
-                        style = style.fg(Color::Cyan);
-                    }
-                    if is_bold {
-                        style = style.add_modifier(Modifier::BOLD);
-                    }
-                    spans.push(Span::styled(current_text.clone(), style));
-                    current_text.clear();
-                }
-                is_code = !is_code;
-                i += 1;
-                continue;
-            } else {
-                current_text.push(chars[i]);
-                i += 1;
-            }
-        }
-
-        if !current_text.is_empty() {
-            let mut style = Style::default();
-            if is_code {
-                style = style.fg(Color::Cyan);
-            }
-            if is_bold {
-                style = style.add_modifier(Modifier::BOLD);
-            }
-            spans.push(Span::styled(current_text, style));
-        }
-
-        if spans.is_empty() {
-            lines.push(Line::from(""));
-        } else {
-            lines.push(Line::from(spans));
-        }
-    }
-
-    Text::from(lines)
+    Text::from(
+        parse_markdown(Some("KEYMAP.md"), text, u16::MAX)
+            .content()
+            .into_iter()
+            .map(Line::from)
+            .collect::<Vec<_>>(),
+    )
 }
 
 fn append_section(lines: &mut Vec<Line<'static>>, title: &str, body: Vec<Line<'static>>) {

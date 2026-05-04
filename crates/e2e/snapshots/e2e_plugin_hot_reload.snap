@@ -8,9 +8,9 @@ expression: frame
  Chat ─ Project: PRJ │ Depth: standard │ Provider: mock/e2e │ Token estimate: 0                                                                                                                         
 ┌ History ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │[22:00] system:                                                                                                                                                                                       │
-│  /retro - Retro summary                                                                                                                                                                              │
-│  /standup - Generate standup summary                                                                                                                                                                 │
-│  /standup - Reloaded standup                                                                                                                                                                         │
+│  /retro - Retro summary /standup - Generate standup summary /standup - Reloaded standup                                                                                                              │
+│                                                                                                                                                                                                      │
+│                                                                                                                                                                                                      │
 │                                                                                                                                                                                                      │
 │                                                                                                                                                                                                      │
 │                                                                                                                                                                                                      │
