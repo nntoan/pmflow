@@ -1,0 +1,9 @@
+warning: unused import: `pmflow_common::config::JiraConfig`
+  --> crates/orchestrator/src/lib.rs:18:5
+   |
+18 | use pmflow_common::config::JiraConfig;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+═══════════════════════════════════════
+cargo build: 0 errors, 1 warnings (12 crates)
