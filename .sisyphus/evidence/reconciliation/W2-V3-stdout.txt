@@ -1,0 +1,7 @@
+Command: rtk cargo test -p pmflow-tui
+
+Result: cargo test: 140 passed (18 suites, 7.69s)
+
+Command: rtk cargo build --workspace
+
+Result: cargo build: 0 errors, 1 warnings (12 crates)
