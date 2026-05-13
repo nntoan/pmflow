@@ -1,0 +1,30 @@
+## W6.L1 LICENSE evidence
+MIT License
+
+Copyright (c) 2026 nntoan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+
+## W6.P1 plugin files
+examples/plugins/slack-bridge-stub.lua
+examples/plugins/ticket-aging-widget.lua
+examples/plugins/weekend-stuck.lua
+
+## W6.C1 config renames
+pmflow-full.yaml
+pmflow-minimal.yaml
+pmflow-shared-team.yaml
+
+(old names absent check):
+ls: examples/configs/full.yaml: No such file or directory
+ls: examples/configs/minimal.yaml: No such file or directory
+OK absent
+
+## Stale ref grep across tracked code+docs
+no stale refs in tracked code/docs
+
+## Last 4 commits
+3a7e18b chore(examples): rename configs to pmflow-{minimal,full} + add shared-team variant
+c4ca670 feat(examples/plugins): add weekend-stuck, ticket-aging-widget, slack-bridge-stub
+817257e docs: add MIT LICENSE file
+85aa6bd refactor(e2e): rebuild scenarios.rs on Driver harness (preserve all 11 tests)
