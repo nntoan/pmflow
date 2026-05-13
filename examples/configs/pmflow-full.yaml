@@ -1,0 +1,66 @@
+# pmflow-full.yaml
+# Every pmflow option set with comments
+jira:
+  base_url: "https://pmflow.atlassian.net"
+  project_key: "PM"
+  # api_token: "${JIRA_API_TOKEN}" # Recommended: store in OS keyring instead
+
+bitbucket:
+  base_url: "https://api.bitbucket.org"
+  workspace: "pmflow-org"
+
+confluence:
+  base_url: "https://pmflow.atlassian.net/wiki"
+  space_key: "PMDOC"
+
+tempo:
+  base_url: "https://api.tempo.io/v4"
+
+llm:
+  provider: "anthropic"
+  base_url: "https://api.anthropic.com"
+  model: "claude-3-opus-20240229"
+  max_tokens: 4096
+
+projects:
+  include: ["PM", "SDK", "UI"]
+  exclude: ["LEGACY"]
+  overrides:
+    SDK: "Software Development Kit"
+
+dashboards:
+  zones: ["active_sprint", "pull_requests", "alerts"]
+  widgets: ["sprint_health", "velocity_stat"]
+
+alerts:
+  thresholds:
+    stale_pr_days: 2.0
+    scope_creep_percent: 15.0
+
+notifications:
+  desktop: true
+  teams_webhook_url: "${TEAMS_WEBHOOK}"
+  throttle_seconds: 3600
+
+plugins:
+  paths: ["./examples/plugins", "~/.config/pmflow/plugins"]
+
+chat:
+  default_depth: 2
+  confirm_above_tokens: 50000
+
+tui:
+  mouse: true
+  timezone: "Local"
+  keymap_vi: true
+
+http:
+  max_concurrent: 10
+
+tls:
+  danger_accept_invalid_certs: false
+  ca_bundle_path: "/etc/ssl/certs/ca-certificates.crt"
+
+logging:
+  level: "debug"
+  retention_days: 14

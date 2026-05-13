@@ -1,4 +1,4 @@
-# minimal.yaml
+# pmflow-minimal.yaml
 # Smallest valid pmflow config
 jira:
   base_url: "https://your-domain.atlassian.net"

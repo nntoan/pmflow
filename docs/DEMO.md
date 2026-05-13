@@ -11,7 +11,7 @@ To maintain high-quality visual documentation, we use `asciinema` for recording 
 
 1.  **Prepare Environment**: Use a clean configuration and a standard terminal size (80x24 or 100x30).
     ```bash
-    export PMFLOW_SHARED_CONFIG=examples/configs/full.yaml
+    export PMFLOW_SHARED_CONFIG=examples/configs/pmflow-full.yaml
     ```
 2.  **Start Recording**:
     ```bash
