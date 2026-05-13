@@ -17,6 +17,7 @@ pub enum Action {
     CloseHelp,
     NextProject,
     PrevProject,
+    SelectProject(usize),
     SwitchView(View),
     ManualRefresh { all: bool },
     ScrollUp,

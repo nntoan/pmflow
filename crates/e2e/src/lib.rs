@@ -302,6 +302,10 @@ impl<'a> Driver<'a> {
                 self.app.active_project = (self.app.active_project + 1) % 3;
                 self.refresh_model();
             }
+            Msg::Action(Action::SelectProject(idx)) => {
+                self.app.active_project = idx % 3;
+                self.refresh_model();
+            }
             Msg::Action(Action::ManualRefresh { .. }) => {
                 self.app.last_sync = fixed_time() + Duration::seconds(2);
                 self.refresh_model();
