@@ -1,19 +1,17 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, Duration, Utc};
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-use futures::stream;
 use pmflow_cache::Cache;
 use pmflow_chat::{ChatHistory, HistoryEntry, SqliteHistory};
 use pmflow_common::config::Config;
 use pmflow_common::secrets::{Credential, MockSecretStore, SecretStore, Service};
 use pmflow_domain::alert::AlertSeverity;
-use pmflow_llm::{ChatChunk, ChatCompletionRequest, ChatCompletionResponse, LlmProvider, Message};
+use pmflow_llm::{ChatCompletionRequest, LlmProvider, Message};
 use pmflow_plugins::ChatCommandContext;
 use pmflow_tui::app::{render as render_app, AppState, Msg, View};
 use pmflow_tui::keymap::Action;
@@ -31,11 +29,14 @@ use pmflow_tui::state::chat_state::{ChatMessage, ChatMode, ChatRole, Depth};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 use serde_json::{json, Value};
-use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::SqlitePool;
 
+pub mod fixtures_db;
+pub mod mock_llm;
 pub mod mock_servers;
 
+pub use fixtures_db::{in_memory_pool, in_memory_sqlite, seed_cache};
+pub use mock_llm::MockLlmClient;
 pub use mock_servers::{MockBitbucketServer, MockJiraServer, MockServers};
 
 const WIDTH: u16 = 200;
@@ -85,8 +86,8 @@ impl TestApp {
         if config_overrides.jira_503 {
             servers.set_jira_503().await?;
         }
-        let db = in_memory_pool().await?;
-        seed_cache(&db).await?;
+        let db = crate::fixtures_db::in_memory_pool().await?;
+        crate::fixtures_db::seed_cache(&db).await?;
 
         let mut config = Config::default();
         config.jira.base_url = servers.jira.uri();
@@ -210,7 +211,7 @@ impl<'a> Driver<'a> {
     }
 
     pub async fn assert_db(&self, query: &str, expected: Value) -> Result<()> {
-        let value = query_json(&self.app.db, query).await?;
+        let value = crate::fixtures_db::query_json(&self.app.db, query).await?;
         if value != expected {
             return Err(anyhow!(
                 "db assertion failed: expected {expected}, got {value}"
@@ -247,7 +248,13 @@ impl<'a> Driver<'a> {
                 if let Some(item) = self.app.app.alerts_state.items.first_mut() {
                     item.status = pmflow_alerts::state::AlertStatus::Snoozed;
                     item.snooze_until = Some(Utc::now() + Duration::hours(1));
-                    upsert_alert_status(&self.app.db, "stuck_issue", "PRJ-1238", "snoozed").await?;
+                    crate::fixtures_db::upsert_alert_status(
+                        &self.app.db,
+                        "stuck_issue",
+                        "PRJ-1238",
+                        "snoozed",
+                    )
+                    .await?;
                 }
                 self.app.app.update(Msg::Action(Action::SnoozePrompt));
             }
@@ -255,7 +262,13 @@ impl<'a> Driver<'a> {
                 if let Some(item) = self.app.app.alerts_state.items.first_mut() {
                     item.status = pmflow_alerts::state::AlertStatus::Acked;
                     item.acked_at = Some(Utc::now());
-                    upsert_alert_status(&self.app.db, "stuck_issue", "PRJ-1238", "acked").await?;
+                    crate::fixtures_db::upsert_alert_status(
+                        &self.app.db,
+                        "stuck_issue",
+                        "PRJ-1238",
+                        "acked",
+                    )
+                    .await?;
                 }
                 self.app.app.update(Msg::Action(Action::Ack));
             }
@@ -365,65 +378,6 @@ impl<'a> Driver<'a> {
             self.app.last_sync,
             self.app.footer_error.as_deref(),
         );
-    }
-}
-
-#[derive(Clone)]
-pub struct MockLlmClient {
-    answer: Arc<str>,
-    requests: Arc<Mutex<Vec<ChatCompletionRequest>>>,
-}
-
-impl MockLlmClient {
-    pub fn new(answer: impl Into<String>) -> Self {
-        Self {
-            answer: Arc::<str>::from(answer.into()),
-            requests: Arc::new(Mutex::new(Vec::new())),
-        }
-    }
-
-    pub fn requests(&self) -> Vec<ChatCompletionRequest> {
-        self.requests
-            .lock()
-            .map_or_else(|_| Vec::new(), |guard| guard.clone())
-    }
-}
-
-#[async_trait::async_trait]
-impl LlmProvider for MockLlmClient {
-    async fn complete(
-        &self,
-        request: ChatCompletionRequest,
-    ) -> pmflow_llm::Result<ChatCompletionResponse> {
-        if let Ok(mut guard) = self.requests.lock() {
-            guard.push(request);
-        }
-        Ok(ChatCompletionResponse {
-            message: Message::new("assistant", self.answer.as_ref()),
-            finish_reason: Some("stop".to_owned()),
-            tool_calls: None,
-        })
-    }
-
-    async fn stream_complete(
-        &self,
-        request: ChatCompletionRequest,
-    ) -> pmflow_llm::Result<futures::stream::BoxStream<'static, pmflow_llm::Result<ChatChunk>>>
-    {
-        let response = self.complete(request).await?;
-        Ok(Box::pin(stream::iter(vec![Ok(ChatChunk {
-            content_delta: response.message.content,
-            finish_reason: Some("stop".to_owned()),
-            tool_calls: None,
-        })])))
-    }
-
-    fn name(&self) -> &str {
-        "mock"
-    }
-
-    fn model(&self) -> &str {
-        "mock-e2e"
     }
 }
 
@@ -619,52 +573,6 @@ fn base_zone_c() -> ZoneCModel {
             stuck_threshold_days: 7,
         },
     }
-}
-
-async fn in_memory_pool() -> Result<SqlitePool> {
-    static NEXT_DB: AtomicU64 = AtomicU64::new(1);
-    let db_id = NEXT_DB.fetch_add(1, Ordering::Relaxed);
-    let options = SqliteConnectOptions::new()
-        .filename(format!("file:pmflow-e2e-{db_id}?mode=memory&cache=shared"))
-        .create_if_missing(true)
-        .journal_mode(SqliteJournalMode::Wal)
-        .foreign_keys(true);
-    let pool = SqlitePoolOptions::new()
-        .min_connections(1)
-        .max_connections(8)
-        .connect_with(options)
-        .await?;
-    sqlx::migrate!("../cache/migrations").run(&pool).await?;
-    Ok(pool)
-}
-
-async fn seed_cache(pool: &SqlitePool) -> Result<()> {
-    sqlx::query("INSERT INTO issues (key, project_key, summary, status, assignee, sprint_id, story_points, original_estimate_hours, time_spent_hours, severity, issue_type, created_at, updated_at, raw_json, fetched_at) VALUES (?1, 'PRJ', ?2, ?3, ?4, 101, ?5, ?6, ?7, ?8, ?9, ?10, ?11, '{}', ?12)")
-        .bind("PRJ-1234").bind("Ship dashboard").bind("Done").bind("Alice").bind(5.0).bind(8.0).bind(8.0).bind("major").bind("Story").bind("2026-04-01T00:00:00Z").bind("2026-04-15T00:00:00Z").bind(Utc::now().to_rfc3339()).execute(pool).await?;
-    sqlx::query("INSERT INTO alert_state (rule_id, ticket_key, status, last_fired_at, payload_hash) VALUES ('stuck_issue', 'PRJ-1238', 'active', ?1, 'fixture')")
-        .bind(Utc::now().to_rfc3339()).execute(pool).await?;
-    Ok(())
-}
-
-async fn upsert_alert_status(
-    pool: &SqlitePool,
-    rule_id: &str,
-    ticket_key: &str,
-    status: &str,
-) -> Result<()> {
-    sqlx::query("INSERT INTO alert_state (rule_id, ticket_key, status, last_fired_at, payload_hash) VALUES (?1, ?2, ?3, ?4, 'fixture') ON CONFLICT(rule_id, ticket_key) DO UPDATE SET status = excluded.status")
-        .bind(rule_id)
-        .bind(ticket_key)
-        .bind(status)
-        .bind(Utc::now().to_rfc3339())
-        .execute(pool)
-        .await?;
-    Ok(())
-}
-
-async fn query_json(pool: &SqlitePool, query: &str) -> Result<Value> {
-    let row: (String,) = sqlx::query_as(query).fetch_one(pool).await?;
-    serde_json::from_str(&row.0).or_else(|_| Ok(Value::String(row.0)))
 }
 
 pub(crate) fn fixture_json(relative: &str) -> Result<Value> {
