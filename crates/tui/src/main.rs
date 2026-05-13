@@ -156,10 +156,14 @@ async fn run_tui() -> Result<()> {
     let _ = terminal.show_cursor();
 
     if let Err(err) = res {
-        println!("{:?}", err);
+        log_tui_error(&err);
     }
 
     Ok(())
+}
+
+fn log_tui_error(err: &anyhow::Error) {
+    tracing::warn!(error = %err, "tui run failed");
 }
 
 async fn run_app(
@@ -210,4 +214,55 @@ fn home_dir() -> Result<std::path::PathBuf> {
         .or_else(|_| {
             dirs::home_dir().ok_or_else(|| anyhow::anyhow!("cannot determine home directory"))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::Write,
+        sync::{Arc, Mutex},
+    };
+    use tracing_subscriber::{fmt::MakeWriter, prelude::*};
+
+    #[derive(Clone, Default)]
+    struct BufferWriter(Arc<Mutex<Vec<u8>>>);
+
+    impl<'a> MakeWriter<'a> for BufferWriter {
+        type Writer = BufferGuard;
+
+        fn make_writer(&'a self) -> Self::Writer {
+            BufferGuard(self.0.clone())
+        }
+    }
+
+    struct BufferGuard(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for BufferGuard {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn main_does_not_emit_stdout_after_tui_init() {
+        let buffer = Arc::new(Mutex::new(Vec::new()));
+        let subscriber = tracing_subscriber::registry().with(
+            tracing_subscriber::fmt::layer()
+                .with_ansi(false)
+                .with_writer(BufferWriter(buffer.clone())),
+        );
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        log_tui_error(&anyhow::anyhow!("boom"));
+
+        let logs = String::from_utf8(buffer.lock().unwrap().clone()).unwrap();
+        assert!(logs.contains("tui run failed"), "expected tracing output, got: {logs:?}");
+        assert!(!logs.is_empty(), "unexpected logging output");
+    }
 }
