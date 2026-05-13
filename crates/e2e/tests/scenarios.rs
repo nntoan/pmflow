@@ -1,55 +1,65 @@
 use std::fs;
+use std::path::PathBuf;
 use std::time::Instant;
 
 use anyhow::Result;
-use pmflow_e2e::{boot_ms, fixture_plugin_path, ConfigOverrides, Driver, TestApp};
+use pmflow_e2e::{boot_ms, fixture_plugin_path, ConfigOverrides, Driver};
 use pmflow_tui::state::chat_state::Depth;
 use serde_json::json;
 use tempfile::TempDir;
 use tokio::time::{advance, pause, Duration};
 
+fn evidence_path(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../.sisyphus/evidence/reconciliation")
+        .join(name)
+}
+
 #[tokio::test]
 async fn e2e_boot_to_dashboard() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     let frame = driver.frame_dump();
     assert!(frame.contains("PRJ"));
     assert!(frame.contains("OPS"));
     assert!(frame.contains("ENG"));
     assert!(frame.contains("13 widgets populated"));
     driver.snapshot("e2e_boot_to_dashboard")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_boot_to_dashboard.txt"))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_sprint_commitment_delivery_accuracy() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     let frame = driver.frame_dump();
     assert!(frame.contains("4/5 tickets (80%)"));
     assert!(frame.contains("committed=5 / delivered=4 (80%)"));
     driver.snapshot("e2e_sprint_commitment_delivery_accuracy")?;
+    driver.screenshot(evidence_path(
+        "W5-E4-e2e_sprint_commitment_delivery_accuracy.txt",
+    ))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_manual_refresh_updates_last_sync() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     pause();
-    let before = app.model.last_sync.clone();
-    let mut driver = Driver::new(&mut app);
+    let before = driver.app.model.last_sync.clone();
     driver.press("r").await?;
     advance(Duration::from_secs(2)).await;
     driver.tick(1).await?;
     assert_ne!(before, driver.app.model.last_sync);
     driver.snapshot("e2e_manual_refresh_updates_last_sync")?;
+    driver.screenshot(evidence_path(
+        "W5-E4-e2e_manual_refresh_updates_last_sync.txt",
+    ))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_chat_query_end_to_end() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     driver.press("2").await?;
     driver.type_text("What's PRJ-1234 status?").await?;
     driver.press("Enter").await?;
@@ -61,13 +71,13 @@ async fn e2e_chat_query_end_to_end() -> Result<()> {
         )
         .await?;
     driver.snapshot("e2e_chat_query_end_to_end")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_chat_query_end_to_end.txt"))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_slash_command_depth_full() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     driver.press("2").await?;
     driver.type_text("/depth full").await?;
     driver.press("Enter").await?;
@@ -78,13 +88,13 @@ async fn e2e_slash_command_depth_full() -> Result<()> {
     let last = requests.last().expect("mock llm request recorded");
     assert!(last.messages[0].content.contains("depth=full"));
     driver.snapshot("e2e_slash_command_depth_full")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_slash_command_depth_full.txt"))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_alert_lifecycle() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     driver.press("3").await?;
     assert!(driver.frame_dump().contains("PRJ-1238"));
     driver.press("s").await?;
@@ -102,14 +112,14 @@ async fn e2e_alert_lifecycle() -> Result<()> {
         )
         .await?;
     driver.snapshot("e2e_alert_lifecycle")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_alert_lifecycle.txt"))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_plugin_contribution() -> Result<()> {
     let temp = plugin_tempdir()?;
-    let mut app = TestApp::boot(ConfigOverrides::plugin_dir(temp.path())).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::plugin_dir(temp.path())).await?;
     driver.press("2").await?;
     driver.type_text("/help").await?;
     driver.press("Enter").await?;
@@ -118,6 +128,7 @@ async fn e2e_plugin_contribution() -> Result<()> {
     driver.press("Enter").await?;
     assert!(driver.frame_dump().contains("Standup: shipped dashboard"));
     driver.snapshot("e2e_plugin_contribution")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_plugin_contribution.txt"))?;
     Ok(())
 }
 
@@ -125,9 +136,8 @@ async fn e2e_plugin_contribution() -> Result<()> {
 async fn e2e_plugin_hot_reload() -> Result<()> {
     let temp = plugin_tempdir()?;
     let plugin = temp.path().join("standup.lua");
-    let mut app = TestApp::boot(ConfigOverrides::plugin_dir(temp.path())).await?;
+    let mut driver = Driver::boot(ConfigOverrides::plugin_dir(temp.path())).await?;
     pause();
-    let mut driver = Driver::new(&mut app);
     fs::write(
         &plugin,
         r#"pmflow.register_chat_command({ name = "/standup", description = "Reloaded standup", handler = function(args, ctx) return "Standup reloaded" end })
@@ -154,30 +164,31 @@ pmflow.register_chat_command({ name = "/retro", description = "Retro summary", h
     driver.press("Enter").await?;
     assert!(driver.frame_dump().contains("/retro"));
     driver.snapshot("e2e_plugin_hot_reload")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_plugin_hot_reload.txt"))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_multi_project_tab_switch() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::default()).await?;
-    let before = app.model.project_name.clone();
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::default()).await?;
+    let before = driver.app.model.project_name.clone();
     driver.press("Tab").await?;
     assert_ne!(before, driver.app.model.project_name);
     assert!(driver.frame_dump().contains("Project: OPS (2/3)"));
     driver.snapshot("e2e_multi_project_tab_switch")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_multi_project_tab_switch.txt"))?;
     Ok(())
 }
 
 #[tokio::test]
 async fn e2e_graceful_degradation_jira_503() -> Result<()> {
-    let mut app = TestApp::boot(ConfigOverrides::jira_503()).await?;
-    let mut driver = Driver::new(&mut app);
+    let mut driver = Driver::boot(ConfigOverrides::jira_503()).await?;
     assert!(driver
         .frame_dump()
         .contains("JIRA: error (cached data shown)"));
     assert!(driver.frame_dump().contains("Sprint 34"));
     driver.snapshot("e2e_graceful_degradation_jira_503")?;
+    driver.screenshot(evidence_path("W5-E4-e2e_graceful_degradation_jira_503.txt"))?;
     Ok(())
 }
 
@@ -189,6 +200,8 @@ async fn e2e_boot_performance() -> Result<()> {
     println!("boot_ms={measured} wall_ms={wall}");
     eprintln!("boot_ms={measured} wall_ms={wall}");
     assert!(measured < 500, "boot_ms {measured} exceeded 500ms");
+    let driver = Driver::boot(ConfigOverrides::default()).await?;
+    driver.screenshot(evidence_path("W5-E4-e2e_boot_performance.txt"))?;
     Ok(())
 }
 
