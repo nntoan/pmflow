@@ -262,7 +262,10 @@ mod tests {
         log_tui_error(&anyhow::anyhow!("boom"));
 
         let logs = String::from_utf8(buffer.lock().unwrap().clone()).unwrap();
-        assert!(logs.contains("tui run failed"), "expected tracing output, got: {logs:?}");
+        assert!(
+            logs.contains("tui run failed"),
+            "expected tracing output, got: {logs:?}"
+        );
         assert!(!logs.is_empty(), "unexpected logging output");
     }
 }

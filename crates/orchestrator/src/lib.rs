@@ -15,6 +15,7 @@ use pmflow_cache::dao::prs::{PrJiraLinkRow, PrLinkSource, PullRequestRow};
 use pmflow_cache::dao::sprints::SprintRow;
 use pmflow_cache::dao::worklogs::{WorklogRow, WorklogSource};
 use pmflow_cache::Cache;
+use pmflow_common::config::JiraConfig;
 use pmflow_common::secrets::{Credential, SecretString};
 use pmflow_confluence_client::{ConfluenceClient, ConfluenceError, ConfluencePage};
 use pmflow_domain::{
@@ -26,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::warn;
 
-const ISSUE_FIELDS: &[&str] = &[
+const ISSUE_FIELDS_BASE: &[&str] = &[
     "summary",
     "project",
     "status",
@@ -40,9 +41,15 @@ const ISSUE_FIELDS: &[&str] = &[
     "updated",
     "timespent",
     "timeoriginalestimate",
-    "customfield_10016",
-    "customfield_10020",
 ];
+
+fn issue_fields(cfg: &JiraConfig) -> Vec<&str> {
+    let mut fields: Vec<&str> = ISSUE_FIELDS_BASE.to_vec();
+    fields.push(cfg.story_points_field.as_str());
+    fields.push(cfg.sprint_field.as_str());
+    fields
+}
+
 const CONCURRENCY: usize = 8;
 
 pub type Result<T> = std::result::Result<T, OrchestratorError>;
@@ -104,6 +111,7 @@ pub struct ProjectOrchestrator {
     cache: Arc<Cache>,
     board_id: i64,
     sprint_scope: SprintScope,
+    jira_cfg: JiraConfig,
 }
 
 impl std::fmt::Debug for ProjectOrchestrator {
@@ -117,6 +125,7 @@ impl std::fmt::Debug for ProjectOrchestrator {
 }
 
 impl ProjectOrchestrator {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         project: Project,
         jira: Arc<JiraClient>,
@@ -125,6 +134,7 @@ impl ProjectOrchestrator {
         cache: Arc<Cache>,
         board_id: i64,
         sprint_scope: SprintScope,
+        jira_cfg: JiraConfig,
     ) -> Self {
         Self {
             project,
@@ -134,9 +144,11 @@ impl ProjectOrchestrator {
             cache,
             board_id,
             sprint_scope,
+            jira_cfg,
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn from_config(
         project: Project,
         jira: Arc<JiraClient>,
@@ -145,6 +157,7 @@ impl ProjectOrchestrator {
         cache: Arc<Cache>,
         board_id: Option<i64>,
         sprint_scope: SprintScope,
+        jira_cfg: JiraConfig,
     ) -> Result<Self> {
         let key = project.key.as_str().to_string();
         let resolved_board_id = match board_id {
@@ -176,6 +189,7 @@ impl ProjectOrchestrator {
             cache,
             resolved_board_id,
             sprint_scope,
+            jira_cfg,
         ))
     }
 
@@ -516,9 +530,10 @@ impl ProjectOrchestrator {
     }
 
     async fn fetch_issue_dtos(&self, jql: &str) -> Result<Vec<JiraIssueDto>> {
+        let fields = issue_fields(&self.jira_cfg);
         let issues = self
             .jira
-            .search(jql, ISSUE_FIELDS, &["changelog"])
+            .search(jql, &fields, &["changelog"])
             .try_collect::<Vec<_>>()
             .await?;
         stream::iter(issues.into_iter().map(|issue| issue.key.to_string()))
@@ -903,4 +918,23 @@ fn parse_resolution(value: Option<&serde_json::Value>) -> Option<Resolution> {
         "done" => Resolution::Done,
         _ => Resolution::Fixed,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn issue_fields_includes_configured_customfields() {
+        let cfg = JiraConfig {
+            story_points_field: "customfield_99999".into(),
+            sprint_field: "customfield_88888".into(),
+            ..Default::default()
+        };
+
+        let fields = issue_fields(&cfg);
+
+        assert!(fields.contains(&"customfield_99999"));
+        assert!(fields.contains(&"customfield_88888"));
+    }
 }

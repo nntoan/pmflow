@@ -181,5 +181,4 @@ mod tests {
         e.modifiers = KeyModifiers::SHIFT;
         assert_eq!(MouseDispatcher::new().dispatch(e, &regions), None);
     }
-
 }
