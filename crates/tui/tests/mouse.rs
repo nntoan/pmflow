@@ -37,7 +37,28 @@ fn mouse_click_tab_switches_project() {
         HitRegion::new(Rect::new(20, 1, 10, 1), HitTarget::Tab(2)),
     ];
     let out = MouseDispatcher::new().dispatch(click(15, 1), &regions);
-    assert_eq!(out, Some(MouseOutcome::Action(Action::NextProject)));
+    assert_eq!(out, Some(MouseOutcome::Action(Action::SelectProject(1))));
+}
+
+#[test]
+fn mouse_tab_click_routes_to_clicked_tab_not_focused() {
+    let regions = vec![
+        HitRegion::new(Rect::new(0, 1, 10, 1), HitTarget::Tab(0)),
+        HitRegion::new(Rect::new(10, 1, 10, 1), HitTarget::Tab(1)),
+    ];
+
+    let mut focused = 0;
+    let mut received = None;
+    let out = MouseDispatcher::new().dispatch(click(15, 1), &regions);
+
+    assert_eq!(focused, 0, "precondition: tab 0 starts focused");
+    assert_eq!(out, Some(MouseOutcome::Action(Action::SelectProject(1))));
+    if let Some(MouseOutcome::Action(Action::SelectProject(idx))) = out {
+        focused = idx;
+        received = Some(idx);
+    }
+    assert_eq!(focused, 1);
+    assert_eq!(received, Some(1));
 }
 
 #[test]

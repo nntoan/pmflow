@@ -136,10 +136,7 @@ impl MouseDispatcher {
 
 fn target_to_outcome_click(target: &HitTarget) -> MouseOutcome {
     match target {
-        HitTarget::Tab(idx) => {
-            let _ = idx;
-            MouseOutcome::Action(Action::NextProject)
-        }
+        HitTarget::Tab(idx) => MouseOutcome::Action(Action::SelectProject(*idx)),
         HitTarget::Zone(_) => MouseOutcome::Action(Action::FocusNext),
         HitTarget::AlertRow(_) => MouseOutcome::Action(Action::Drill),
         HitTarget::FilterChip(idx) => MouseOutcome::Action(Action::FilterChip(*idx)),
@@ -184,4 +181,5 @@ mod tests {
         e.modifiers = KeyModifiers::SHIFT;
         assert_eq!(MouseDispatcher::new().dispatch(e, &regions), None);
     }
+
 }
