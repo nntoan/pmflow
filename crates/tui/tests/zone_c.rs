@@ -38,21 +38,17 @@ fn empty_model() -> ZoneCModel {
             avg_week: 0.0,
             weekly_counts: vec![],
         },
-        c3: WipAging {
+        c3: Wip {
             has_data: false,
-            active_count: 0,
+            counts: vec![],
+            total: 0,
             limit: None,
-            buckets: vec![],
-            stale_count: 0,
         },
-        c4: ReviewLoad {
+        c4: AgingWip {
             has_data: false,
-            top_reviewers: vec![],
-        },
-        c5: EngagementSignals {
-            has_data: false,
-            recent_activity: 0,
-            active_participants: 0,
+            entries: vec![],
+            more_count: 0,
+            stuck_threshold_days: 7,
         },
     }
 }
@@ -72,30 +68,40 @@ fn base_model() -> ZoneCModel {
             avg_week: 10.5,
             weekly_counts: vec![10, 11, 10, 12],
         },
-        c3: WipAging {
+        c3: Wip {
             has_data: true,
-            active_count: 4,
+            counts: vec![
+                ("In Progress".to_string(), 2),
+                ("In Review".to_string(), 1),
+                ("In Test".to_string(), 1),
+            ],
+            total: 4,
             limit: Some(5),
-            buckets: vec![
-                ("<3d".to_string(), 2),
-                ("3-7d".to_string(), 1),
-                ("7-14d".to_string(), 1),
-                ("14d+".to_string(), 0),
-            ],
-            stale_count: 0,
         },
-        c4: ReviewLoad {
+        c4: AgingWip {
             has_data: true,
-            top_reviewers: vec![
-                ("Alice".to_string(), 3),
-                ("Bob".to_string(), 2),
-                ("Charlie".to_string(), 1),
+            entries: vec![
+                AgingEntry {
+                    key: "PRJ-1".into(),
+                    status: "In Review".into(),
+                    days: 5,
+                    assignee: Some("Alice".into()),
+                },
+                AgingEntry {
+                    key: "PRJ-2".into(),
+                    status: "In Progress".into(),
+                    days: 3,
+                    assignee: Some("Bob".into()),
+                },
+                AgingEntry {
+                    key: "PRJ-3".into(),
+                    status: "In Test".into(),
+                    days: 1,
+                    assignee: None,
+                },
             ],
-        },
-        c5: EngagementSignals {
-            has_data: true,
-            recent_activity: 45,
-            active_participants: 8,
+            more_count: 0,
+            stuck_threshold_days: 7,
         },
     }
 }
@@ -129,17 +135,6 @@ fn test_zone_c_c2_zero_throughput() {
 }
 
 #[test]
-fn test_zone_c_c3_wip_over() {
-    let mut m = base_model();
-    m.c3.active_count = 7;
-    m.c3.limit = Some(5);
-    m.c3.stale_count = 2;
-    m.c3.buckets[3].1 = 2; // 14d+ has 2
-    let s = test_render(&m);
-    assert_snapshot!("zone_c_wip_over", s);
-}
-
-#[test]
 fn test_zone_c_c2_trend_descending() {
     let mut m = base_model();
     m.c2.current_week = 5;
@@ -150,9 +145,27 @@ fn test_zone_c_c2_trend_descending() {
 }
 
 #[test]
-fn test_zone_c_c5_fallback() {
+fn test_zone_c_c4_aging_highlights_stuck() {
     let mut m = base_model();
-    m.c5 = empty_model().c5;
+    m.c4 = AgingWip {
+        has_data: true,
+        entries: vec![
+            AgingEntry {
+                key: "PRJ-101".into(),
+                status: "In Review".into(),
+                days: 14,
+                assignee: Some("Alice".into()),
+            },
+            AgingEntry {
+                key: "PRJ-102".into(),
+                status: "In Progress".into(),
+                days: 3,
+                assignee: Some("Bob".into()),
+            },
+        ],
+        more_count: 0,
+        stuck_threshold_days: 7,
+    };
     let s = test_render(&m);
-    assert_snapshot!("zone_c_c5_fallback", s);
+    assert_snapshot!("zone_c_c4_aging_highlights_stuck", s);
 }

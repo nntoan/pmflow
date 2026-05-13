@@ -1,6 +1,6 @@
 ---
 source: crates/tui/tests/dashboard_layout.rs
-expression: "test_render(&model, 200, 60)"
+expression: output
 ---
 pmflow v0.1.0 │ Project: PRJ (1/5) │ Sprint: Sprint 8 │ Day 5/10                                                                                                                                        
  PRJ │ FOO │ BAR                                                                                                                                                                                        
@@ -15,44 +15,44 @@ Spillover Risk                                                                  
 KEY              Assignee              Remaining        Status                  Reopened: 3 (APP-1, APP-2, APP-3)                           │Current: 42 | Avg: 38.5 ▲                                 │
 APP-1            Alice                 8.0h             In Progress                                                                         │▆▇▇█                                                      │
                                                                                 Escaped Defects                                             └──────────────────────────────────────────────────────────┘
-                                                                                2 escaped defects detected                                  ┌C3: WIP & Aging───────────────────────────────────────────┐
-                                                                                                                                            │WIP: 24/30 ▼ | Stale (>14d): 3                            │
-                                                                                PR Review Latency (14d)                                     │██████  ▄▄▄▄▄▄                                            │
-                                                                                Median: 4.5h | p90: 12.0h                                   │██10██  ██8███  ▆▆4▆▆▆  ▃▃2▃▃▃                            │
-                                                                                                                                            │ <3d     3-7d   7-14d    14d+                             │
-                                                                                Build Failures                                              └──────────────────────────────────────────────────────────┘
-                                                                                CI integration not configured (V2)                          ┌C4: Review Load───────────────────────────────────────────┐
-                                                                                                                                            │Reviewer                                 Open PRs         │
-                                                                                                                                            │alice                                    5                │
-                                                                                                                                            │bob                                      4                │
+                                                                                2 escaped defects detected                                  ┌C3: WIP───────────────────────────────────────────────────┐
+                                                                                                                                            │Total: 3/30 | In Progress: 2, In Review: 1                │
+                                                                                PR Review Latency (14d)                                     │                                                          │
+                                                                                Median: 4.5h | p90: 12.0h                                   │                                                          │
+                                                                                                                                            └──────────────────────────────────────────────────────────┘
+                                                                                Build Failures                                              ┌C4: Aging WIP─────────────────────────────────────────────┐
+                                                                                CI integration not configured (V2)                          │Key          Status            Days      Assignee         │
+                                                                                                                                            │DASH-1       In Progress       2         Alice            │
                                                                                                                                             │                                                          │
-                                                                                                                                            └──────────────────────────────────────────────────────────┘
-                                                                                                                                            ┌C5: Engagement────────────────────────────────────────────┐
-                                                                                                                                            │Active Participants (7d): 6 | Recent Activity: 8          │
-                                                                                                                                            └──────────────────────────────────────────────────────────┘
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-Estimate Burn                                                                                                                                                                                           
-█▆▄▃▁                                                                                                                                                                                                   
-██████                                                                                                                                                                                                  
-Underperforming: 5.0h behind ideal pace                                                                                                                                                                 
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+                                                                                                                                            │                                                          │
+Estimate Burn                                                                                                                               │                                                          │
+█▆▄▃▁                                                                                                                                       │                                                          │
+██████                                                                                                                                      │                                                          │
+Underperforming: 5.0h behind ideal pace                                                                                                     └──────────────────────────────────────────────────────────┘
 ┌Plugin 1──────────────────────────────────────────────────────────────────────────────────────────┐┌Plugin 2──────────────────────────────────────────────────────────────────────────────────────────┐
 │Hello Plugin                                                                                      ││██████████████████████████████████████████████████████████████████████████                        │
 │                                                                                                  ││██████████████████████████████████████████████████████████████████████████                        │
