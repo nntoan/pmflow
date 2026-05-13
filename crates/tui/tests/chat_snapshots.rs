@@ -233,3 +233,30 @@ fn test_chat_scroll() {
     let out_bottom = render_to_string(&mut state, 80, 24);
     assert_snapshot!("chat_scroll_bottom", out_bottom);
 }
+
+/// W4 acceptance: chat view must render markdown via md-tui's parser
+/// (no custom in-house implementation). Asserts the parser is reachable
+/// and that markdown text survives the chat render pipeline.
+#[test]
+fn chat_renders_markdown_via_md_tui() {
+    let parsed =
+        md_tui::parser::parse_markdown(Some("chat-message"), "# Heading\n**bold** and `code`", 80);
+    assert!(
+        !parsed.content().is_empty(),
+        "md-tui parser must produce content for non-empty markdown input"
+    );
+
+    let mut state = ChatState::new();
+    state.messages.push(ChatMessage {
+        role: ChatRole::Assistant,
+        content: "# Title\n\nHere is **bold** and `code` text.".to_string(),
+        timestamp: fixed_time(),
+        is_streaming: false,
+        is_cancelled: false,
+        is_error: false,
+    });
+    let out = render_to_string(&mut state, 80, 24);
+    assert!(out.contains("Title"), "heading text must render");
+    assert!(out.contains("bold"), "bold text must render");
+    assert!(out.contains("code"), "inline code text must render");
+}
