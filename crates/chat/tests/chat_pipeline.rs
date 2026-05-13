@@ -21,6 +21,7 @@ use pmflow_chat::router::{
     ToolDispatcher,
 };
 use pmflow_chat::summarizer::{summarize, summarize_checked, CostConfirmation};
+use pmflow_common::config::JiraConfig;
 use pmflow_common::http::ReadOnlyHttpClient;
 use pmflow_common::secrets::{Credential, SecretString};
 use pmflow_domain::{Project, ProjectKey};
@@ -330,6 +331,7 @@ fn orchestrator(cache: Cache) -> (Arc<Cache>, ProjectOrchestrator) {
         Arc::clone(&cache),
         1,
         SprintScope::All,
+        JiraConfig::default(),
     );
     (cache, orch)
 }

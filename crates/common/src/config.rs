@@ -15,14 +15,23 @@ use figment::providers::{Format, Yaml};
 use figment::Figment;
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use schemars::JsonSchema;
-use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use tracing::warn;
 
+use crate::secrets::SecretString;
+
 // ─── Sub-configs ─────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
+fn default_story_points_field() -> String {
+    "customfield_10016".to_string()
+}
+
+fn default_sprint_field() -> String {
+    "customfield_10020".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct JiraConfig {
     pub base_url: String,
@@ -33,9 +42,29 @@ pub struct JiraConfig {
     )]
     #[schemars(schema_with = "optional_secret_string_schema")]
     pub api_token: Option<SecretString>,
+    /// Jira custom-field id holding story-point estimates (e.g. `customfield_10016`).
+    #[serde(default = "default_story_points_field")]
+    pub story_points_field: String,
+    /// Jira custom-field id holding sprint membership (e.g. `customfield_10020`).
+    #[serde(default = "default_sprint_field")]
+    pub sprint_field: String,
 }
 
-fn deserialize_optional_secret_string<'de, D>(deserializer: D) -> Result<Option<SecretString>, D::Error>
+impl Default for JiraConfig {
+    fn default() -> Self {
+        Self {
+            base_url: String::new(),
+            project_key: String::new(),
+            api_token: None,
+            story_points_field: default_story_points_field(),
+            sprint_field: default_sprint_field(),
+        }
+    }
+}
+
+fn deserialize_optional_secret_string<'de, D>(
+    deserializer: D,
+) -> Result<Option<SecretString>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -56,7 +85,9 @@ where
     }
 }
 
-fn optional_secret_string_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+fn optional_secret_string_schema(
+    gen: &mut schemars::gen::SchemaGenerator,
+) -> schemars::schema::Schema {
     <Option<String> as JsonSchema>::json_schema(gen)
 }
 
@@ -381,6 +412,7 @@ fn deep_merge(a: serde_yaml::Value, b: serde_yaml::Value) -> serde_yaml::Value {
 }
 
 #[cfg(test)]
+#[allow(clippy::items_after_test_module)]
 mod tests {
     use super::*;
 
@@ -391,6 +423,7 @@ mod tests {
                 base_url: "https://example.atlassian.net".into(),
                 project_key: "OPS".into(),
                 api_token: Some(SecretString::new("super-secret-token-xyz".into())),
+                ..Default::default()
             },
             ..Default::default()
         };
@@ -398,7 +431,7 @@ mod tests {
         let dbg = format!("{:?}", cfg);
 
         assert!(!dbg.contains("super-secret-token-xyz"));
-        assert!(dbg.contains("REDACTED") || dbg.contains("Some"));
+        assert!(dbg.contains("<redacted>") || dbg.contains("Some"));
     }
 }
 

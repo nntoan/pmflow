@@ -35,6 +35,18 @@ impl SecretString {
     }
 }
 
+impl Clone for SecretString {
+    fn clone(&self) -> Self {
+        Self(Zeroizing::new(self.0.as_str().to_string()))
+    }
+}
+
+impl Default for SecretString {
+    fn default() -> Self {
+        Self(Zeroizing::new(String::new()))
+    }
+}
+
 impl fmt::Debug for SecretString {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "<redacted>")

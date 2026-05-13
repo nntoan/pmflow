@@ -5,6 +5,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use pmflow_cache::dao::issues::IssueRow;
 use pmflow_cache::dao::sprints::SprintRow;
 use pmflow_cache::Cache;
+use pmflow_common::config::JiraConfig;
 use pmflow_common::http::ReadOnlyHttpClient;
 use pmflow_common::secrets::{Credential, SecretString};
 use pmflow_confluence_client::ConfluenceClient;
@@ -62,6 +63,7 @@ async fn harness(scope: SprintScope) -> Harness {
         Arc::clone(&cache),
         7,
         scope,
+        JiraConfig::default(),
     );
     Harness {
         _tmp: tmp,
@@ -427,6 +429,7 @@ async fn multi_board() {
         Arc::clone(&h.cache),
         None,
         SprintScope::All,
+        JiraConfig::default(),
     )
     .await
     .expect_err("needs board");
