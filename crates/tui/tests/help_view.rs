@@ -112,3 +112,22 @@ fn help_with_plugins() {
     }];
     assert!(render_help(&mut state, 100, 140).contains("/standup"));
 }
+
+/// W4 acceptance: help overlay must render KEYMAP.md via md-tui's parser
+/// (no custom in-house implementation). Asserts the parser is reachable
+/// and that keymap content surfaces in the rendered buffer.
+#[test]
+fn help_renders_via_md_tui() {
+    let parsed = md_tui::parser::parse_markdown(Some("KEYMAP.md"), HELP_TEXT, 100);
+    assert!(
+        !parsed.content().is_empty(),
+        "md-tui must produce content from KEYMAP.md"
+    );
+
+    let mut state = HelpState::new();
+    let rendered = render_help(&mut state, 100, 30);
+    assert!(
+        rendered.contains("pmflow Keymap"),
+        "help overlay must render KEYMAP.md heading via md-tui"
+    );
+}

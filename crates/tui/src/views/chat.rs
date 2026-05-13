@@ -9,16 +9,6 @@ use ratatui::{
     Frame,
 };
 
-fn render_markdown(text: &str) -> Text<'static> {
-    Text::from(
-        parse_markdown(Some("chat-message"), text, u16::MAX)
-            .content()
-            .into_iter()
-            .map(Line::from)
-            .collect::<Vec<_>>(),
-    )
-}
-
 pub fn render(
     f: &mut Frame,
     area: Rect,
@@ -77,7 +67,13 @@ pub fn render(
         let mut md_text = if msg.content.is_empty() && msg.is_streaming {
             Text::from(vec![Line::from("...")])
         } else {
-            render_markdown(&msg.content)
+            Text::from(
+                parse_markdown(Some("chat-message"), &msg.content, u16::MAX)
+                    .content()
+                    .into_iter()
+                    .map(Line::from)
+                    .collect::<Vec<_>>(),
+            )
         };
 
         if msg.is_error {

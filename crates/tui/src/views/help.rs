@@ -9,16 +9,6 @@ use ratatui::{
     Frame,
 };
 
-fn render_markdown(text: &str) -> Text<'static> {
-    Text::from(
-        parse_markdown(Some("KEYMAP.md"), text, u16::MAX)
-            .content()
-            .into_iter()
-            .map(Line::from)
-            .collect::<Vec<_>>(),
-    )
-}
-
 fn append_section(lines: &mut Vec<Line<'static>>, title: &str, body: Vec<Line<'static>>) {
     if !lines.is_empty() {
         lines.push(Line::from(""));
@@ -40,7 +30,18 @@ pub fn render(f: &mut Frame, area: Rect, state: &mut HelpState) {
     });
 
     let mut lines: Vec<Line<'static>> = Vec::new();
-    let mut content = render_markdown(include_str!("../../../../docs/KEYMAP.md")).lines;
+    let mut content = Text::from(
+        parse_markdown(
+            Some("KEYMAP.md"),
+            include_str!("../../../../docs/KEYMAP.md"),
+            u16::MAX,
+        )
+        .content()
+        .into_iter()
+        .map(Line::from)
+        .collect::<Vec<_>>(),
+    )
+    .lines;
     lines.append(&mut content);
 
     if !state.plugin_commands.is_empty() {
