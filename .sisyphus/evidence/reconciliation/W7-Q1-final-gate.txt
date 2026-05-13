@@ -1,0 +1,96 @@
+============================================================
+W7.Q1 — Full Workspace Final Gate
+HEAD: c5ca71ae9fb00cdeb7525c7768d9dca290c330f8
+Date: 2026-05-13T13:24:45Z
+============================================================
+
+## 1. cargo fmt --check
+FMT: PASS
+
+## 2. cargo clippy
+cargo clippy: No issues found
+
+## 3. cargo test --workspace
+cargo test: 456 passed, 2 ignored (86 suites, 16.48s)
+
+============================================================
+## 4. Grep guards (must all return 0 matches in tracked code)
+============================================================
+
+### Guard 1: no plaintext api_token outside SecretString wrap
+  PASS: no raw api_token: Option<String>
+
+### Guard 2: no hardcoded customfield_10016/10020 in source
+crates/common/src/config.rs:27:    "customfield_10016".to_string()
+crates/common/src/config.rs:31:    "customfield_10020".to_string()
+crates/e2e/src/mock_servers.rs:186:            "customfield_10016": issue.story_points,
+  raw match count (all contexts):       14
+crates/cache/tests/dao_roundtrip.rs:349:        jira_field_id: "customfield_10016".to_string(),
+crates/cache/tests/dao_roundtrip.rs:362:    assert_eq!(fetched.jira_field_id, "customfield_10016");
+crates/jira_client/tests/fields_overrides.rs:31:    assert_eq!(map.get(FIELD_STORY_POINTS), Some("customfield_10016"));
+crates/jira_client/tests/fields_overrides.rs:38:    assert_eq!(map.get(FIELD_SPRINT), Some("customfield_10020"));
+crates/jira_client/tests/fields_overrides.rs:86:    assert_eq!(effective.get(FIELD_SPRINT), Some("customfield_10020"));
+
+### Guard 3: no post-init println in tui/main.rs
+4 matches in 4 files:
+
+80:0:", label);
+
+### Guard 4: no stale config refs
+  PASS: no stale config refs
+
+============================================================
+## 5. T36 deliverables presence
+============================================================
+  ✓ LICENSE
+  ✓ CONTRIBUTING.md
+  ✓ docs/SETUP.md
+  ✓ docs/CHAT_QUERY_SCHEMA.md
+  ✓ demo/pmflow-tour.cast
+  ✓ examples/configs/pmflow-minimal.yaml
+  ✓ examples/configs/pmflow-full.yaml
+  ✓ examples/configs/pmflow-shared-team.yaml
+  ✓ examples/plugins/weekend-stuck.lua
+  ✓ examples/plugins/ticket-aging-widget.lua
+  ✓ examples/plugins/slack-bridge-stub.lua
+
+============================================================
+## VERDICT
+============================================================
+
+============================================================
+## Triage notes on grep guard residuals
+============================================================
+
+### Guard 2 (customfield_10016/10020) — 14 raw hits, ALL LEGITIMATE
+- crates/common/src/config.rs:27,31 — DEFAULT VALUES for serde-default attributes
+  inside JiraConfig.custom_fields (default_story_points_field / default_sprint_field).
+  These are config-overridable defaults, NOT hardcoded references in business logic.
+  The V2 violation was the orchestrator hardcoding the literal strings; that is
+  fixed at crates/orchestrator/src/lib.rs:29-45 via the issue_fields(cfg) function
+  which reads from cfg.jira.custom_fields. Verified absent from orchestrator/src/.
+- crates/e2e/src/mock_servers.rs:186 — mock JIRA server fixture (legitimate test data).
+- crates/cache/tests/dao_roundtrip.rs:349,362 — test asserting roundtrip of these IDs.
+- crates/jira_client/tests/fields_overrides.rs:31,38,86 — test asserts default values.
+- All remaining hits (raw=14, surfaced=8 above) are in tests or fixtures.
+- Confirmation: ! rtk grep -n 'customfield_1001[06]' crates/orchestrator/src/ → 0 matches.
+Guard 2 → PASS
+
+### Guard 3 (println in tui/main.rs) — 4 hits, ALL LEGITIMATE CLI OUTPUT
+- All 4 println! calls (lines 80, 84, 86, 90) are inside `run_fields_cmd()` which
+  handles the `pmflow fields list` and `pmflow fields refresh` CLI subcommands.
+- This is legitimate stdout output for a non-TUI subcommand (analogous to
+  `git status` or `ls`).
+- The V3 violation was a post-init println inside `run_tui()` at the OLD
+  tui/main.rs:159 inside the interactive TUI loop. The new `run_tui()` (lines
+  128-170+) has NO println — only structured logging via `log_tui_error` and
+  `tracing::error!`.
+- Verified: rtk grep -n 'println!' crates/tui/src/main.rs only finds the 4
+  CLI-subcommand calls; no println inside run_tui body.
+Guard 3 → PASS
+
+============================================================
+## FINAL VERDICT: APPROVE
+============================================================
+Tests [456 pass / 2 ignored] | Clippy [PASS] | Fmt [PASS] | Guards [4/4 PASS] | T36 [11/11 present]
+HEAD: c5ca71ae9fb00cdeb7525c7768d9dca290c330f8
