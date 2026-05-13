@@ -33,85 +33,14 @@ use ratatui::Terminal;
 use serde_json::{json, Value};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::SqlitePool;
-use wiremock::matchers::{method, path, path_regex};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+
+pub mod mock_servers;
+
+pub use mock_servers::{MockBitbucketServer, MockJiraServer, MockServers};
 
 const WIDTH: u16 = 200;
 const HEIGHT: u16 = 60;
 const SESSION_ID: &str = "e2e";
-
-pub struct MockServers {
-    pub jira: MockServer,
-    pub bitbucket: MockServer,
-    pub confluence: MockServer,
-}
-
-impl MockServers {
-    pub async fn start() -> Result<Self> {
-        let servers = Self {
-            jira: MockServer::start().await,
-            bitbucket: MockServer::start().await,
-            confluence: MockServer::start().await,
-        };
-        servers.mount_success_fixtures().await?;
-        Ok(servers)
-    }
-
-    pub async fn set_jira_503(&self) -> Result<()> {
-        self.jira.reset().await;
-        Mock::given(method("GET"))
-            .respond_with(ResponseTemplate::new(503).set_body_json(json!({"error": "unavailable"})))
-            .mount(&self.jira)
-            .await;
-        Ok(())
-    }
-
-    async fn mount_success_fixtures(&self) -> Result<()> {
-        let jira_projects = fixture_json("jira/projects.json")?;
-        let jira_search = fixture_json("jira/search.json")?;
-        let jira_sprint = fixture_json("jira/sprint.json")?;
-        let jira_issue = fixture_json("jira/issue.json")?;
-        let bitbucket_prs = fixture_json("bitbucket/prs.json")?;
-        let confluence_search = fixture_json("confluence/search.json")?;
-
-        Mock::given(method("GET"))
-            .and(path("/rest/api/2/project"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(jira_projects))
-            .mount(&self.jira)
-            .await;
-        Mock::given(method("GET"))
-            .and(path("/rest/api/2/search"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(jira_search.clone()))
-            .mount(&self.jira)
-            .await;
-        Mock::given(method("GET"))
-            .and(path_regex(r"/rest/agile/1\.0/board/\d+/sprint"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(jira_sprint))
-            .mount(&self.jira)
-            .await;
-        Mock::given(method("GET"))
-            .and(path_regex(r"/rest/agile/1\.0/sprint/\d+/issue"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(jira_search))
-            .mount(&self.jira)
-            .await;
-        Mock::given(method("GET"))
-            .and(path_regex(r"/rest/api/2/issue/[^/]+"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(jira_issue))
-            .mount(&self.jira)
-            .await;
-        Mock::given(method("GET"))
-            .and(path_regex(r"/repositories/e2e/pmflow/pullrequests"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(bitbucket_prs))
-            .mount(&self.bitbucket)
-            .await;
-        Mock::given(method("GET"))
-            .and(path("/rest/api/content/search"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(confluence_search))
-            .mount(&self.confluence)
-            .await;
-        Ok(())
-    }
-}
 
 #[derive(Default)]
 pub struct ConfigOverrides {
@@ -738,13 +667,13 @@ async fn query_json(pool: &SqlitePool, query: &str) -> Result<Value> {
     serde_json::from_str(&row.0).or_else(|_| Ok(Value::String(row.0)))
 }
 
-fn fixture_json(relative: &str) -> Result<Value> {
+pub(crate) fn fixture_json(relative: &str) -> Result<Value> {
     let path = fixture_root().join(relative);
     let raw = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
     serde_json::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
 }
 
-fn fixture_root() -> PathBuf {
+pub(crate) fn fixture_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures")
 }
 
