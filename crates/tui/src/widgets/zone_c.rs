@@ -1,7 +1,7 @@
 use crate::models::zone_c::ZoneCModel;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
-    style::{Color, Style},
+    style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{BarChart, Block, Borders, Cell, Paragraph, Row, Sparkline, Table},
     Frame,
@@ -13,17 +13,15 @@ pub fn render_zone_c(f: &mut Frame, area: Rect, model: &ZoneCModel) {
         .constraints([
             Constraint::Length(7), // C1: Cycle Time (has barchart)
             Constraint::Length(4), // C2: Throughput (has sparkline)
-            Constraint::Length(6), // C3: Wip Aging
-            Constraint::Length(6), // C4: Review Load
-            Constraint::Length(3), // C5: Engagement
+            Constraint::Length(5), // C3: WIP counts
+            Constraint::Min(6),    // C4: Aging WIP
         ])
         .split(area);
 
     render_c1_cycle_time(f, layout[0], model);
     render_c2_throughput(f, layout[1], model);
-    render_c3_wip_aging(f, layout[2], model);
-    render_c4_review_load(f, layout[3], model);
-    render_c5_engagement(f, layout[4], model);
+    render_c3_wip(f, layout[2], model);
+    render_c4_aging_wip(f, layout[3], model);
 }
 
 fn render_c1_cycle_time(f: &mut Frame, area: Rect, model: &ZoneCModel) {
@@ -136,71 +134,44 @@ fn render_c2_throughput(f: &mut Frame, area: Rect, model: &ZoneCModel) {
     f.render_widget(sparkline, layout[1]);
 }
 
-fn render_c3_wip_aging(f: &mut Frame, area: Rect, model: &ZoneCModel) {
-    let block = Block::default()
-        .title("C3: WIP & Aging")
-        .borders(Borders::ALL);
+fn render_c3_wip(f: &mut Frame, area: Rect, model: &ZoneCModel) {
+    let block = Block::default().title("C3: WIP").borders(Borders::ALL);
     if !model.c3.has_data {
         f.render_widget(Paragraph::new("Insufficient data").block(block), area);
         return;
     }
 
     let c3 = &model.c3;
-    let mut limit_str = String::new();
-    let mut color = Color::White;
-    let mut glyph = "=";
-
-    if let Some(limit) = c3.limit {
-        limit_str = format!("/{}", limit);
-        if c3.active_count > limit {
-            color = Color::Red;
-            glyph = "▲";
-        } else if c3.active_count == limit {
-            color = Color::Yellow;
-            glyph = "=";
-        } else {
-            color = Color::Green;
-            glyph = "▼";
+    let limit_str = c3
+        .limit
+        .map_or_else(String::new, |limit| format!("/{limit}"));
+    let total_style = match c3.limit {
+        Some(limit) if c3.total > limit => {
+            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)
         }
-    }
-
-    let title_line = Line::from(vec![
-        Span::raw(format!("WIP: {}{} ", c3.active_count, limit_str)),
-        Span::styled(glyph, Style::default().fg(color)),
-        Span::raw(format!(" | Stale (>14d): {}", c3.stale_count)),
+        Some(limit) if c3.total == limit => Style::default().fg(Color::Yellow),
+        Some(_) => Style::default().fg(Color::Green),
+        None => Style::default(),
+    };
+    let status_counts = c3
+        .counts
+        .iter()
+        .map(|(status, count)| format!("{status}: {count}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let content = Line::from(vec![
+        Span::raw("Total: "),
+        Span::styled(format!("{}{}", c3.total, limit_str), total_style),
+        Span::raw(" | "),
+        Span::raw(status_counts),
     ]);
 
-    let layout = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(1), Constraint::Min(2)])
-        .margin(1)
-        .split(area);
-
-    let mut data: Vec<(&str, u64)> = Vec::new();
-    for (label, count) in &c3.buckets {
-        data.push((label.as_str(), *count as u64));
-    }
-
-    let barchart = BarChart::default()
-        .data(&data)
-        .bar_width(6)
-        .bar_gap(2)
-        .bar_style(Style::default().fg(Color::Magenta))
-        .value_style(Style::default().bg(Color::Magenta).fg(Color::White));
-
-    f.render_widget(
-        Block::default()
-            .title("C3: WIP & Aging")
-            .borders(Borders::ALL),
-        area,
-    );
-    f.render_widget(title_line, layout[0]);
-    f.render_widget(barchart, layout[1]);
+    f.render_widget(Paragraph::new(content).block(block), area);
 }
 
-fn render_c4_review_load(f: &mut Frame, area: Rect, model: &ZoneCModel) {
+fn render_c4_aging_wip(f: &mut Frame, area: Rect, model: &ZoneCModel) {
     let block = Block::default()
-        .title("C4: Review Load")
+        .title("C4: Aging WIP")
         .borders(Borders::ALL);
     if !model.c4.has_data {
         f.render_widget(Paragraph::new("Insufficient data").block(block), area);
@@ -209,44 +180,184 @@ fn render_c4_review_load(f: &mut Frame, area: Rect, model: &ZoneCModel) {
 
     let c4 = &model.c4;
 
-    let header_cells = ["Reviewer", "Open PRs"]
+    let header_cells = ["Key", "Status", "Days", "Assignee"]
         .iter()
         .map(|h| Cell::from(*h).style(Style::default().fg(Color::Yellow)));
     let header = Row::new(header_cells).height(1).bottom_margin(0);
 
     let rows: Vec<Row> = c4
-        .top_reviewers
+        .entries
         .iter()
-        .map(|(name, count)| {
+        .map(|entry| {
+            let style = if entry.days > c4.stuck_threshold_days {
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)
+            } else {
+                Style::default()
+            };
             Row::new(vec![
-                Cell::from(name.clone()),
-                Cell::from(count.to_string()),
+                Cell::from(entry.key.clone()),
+                Cell::from(entry.status.clone()),
+                Cell::from(entry.days.to_string()),
+                Cell::from(entry.assignee.clone().unwrap_or_else(|| "-".into())),
             ])
+            .style(style)
         })
         .collect();
 
-    let widths = [Constraint::Percentage(70), Constraint::Percentage(30)];
+    let widths = [
+        Constraint::Percentage(20),
+        Constraint::Percentage(35),
+        Constraint::Percentage(15),
+        Constraint::Percentage(30),
+    ];
 
     let table = Table::new(rows, widths).header(header).block(block);
-
-    f.render_widget(table, area);
+    if c4.more_count > 0 {
+        let layout = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(1), Constraint::Length(1)])
+            .split(area);
+        f.render_widget(table, layout[0]);
+        f.render_widget(
+            Paragraph::new(format!("+{} more", c4.more_count))
+                .style(Style::default().fg(Color::Gray)),
+            layout[1],
+        );
+    } else {
+        f.render_widget(table, area);
+    }
 }
 
-fn render_c5_engagement(f: &mut Frame, area: Rect, model: &ZoneCModel) {
-    let block = Block::default()
-        .title("C5: Engagement")
-        .borders(Borders::ALL);
-    if !model.c5.has_data {
-        f.render_widget(Paragraph::new("Insufficient data").block(block), area);
-        return;
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::zone_c::{AgingEntry, AgingWip, CycleTime, Throughput, Wip};
+    use ratatui::{backend::TestBackend, Terminal};
+
+    fn model() -> ZoneCModel {
+        ZoneCModel {
+            c1: CycleTime {
+                has_data: true,
+                median_days: 3.2,
+                p90_days: 7.5,
+                delta_median: -0.5,
+                histogram: vec![5, 10, 8, 3, 2, 1, 0, 1, 0, 0],
+            },
+            c2: Throughput {
+                has_data: true,
+                current_week: 12,
+                avg_week: 10.5,
+                weekly_counts: vec![10, 11, 10, 12],
+            },
+            c3: Wip {
+                has_data: true,
+                counts: vec![("In Progress".into(), 2), ("In Review".into(), 1)],
+                total: 3,
+                limit: Some(5),
+            },
+            c4: AgingWip {
+                has_data: true,
+                entries: vec![AgingEntry {
+                    key: "ABC-1".into(),
+                    status: "In Progress".into(),
+                    days: 3,
+                    assignee: Some("Alice".into()),
+                }],
+                more_count: 0,
+                stuck_threshold_days: 7,
+            },
+        }
     }
 
-    let c5 = &model.c5;
-    let content = format!(
-        "Active Participants (7d): {} | Recent Activity: {}",
-        c5.active_participants, c5.recent_activity
-    );
+    fn render_to_terminal(model: &ZoneCModel) -> Terminal<TestBackend> {
+        let backend = TestBackend::new(80, 22);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal
+            .draw(|f| render_zone_c(f, Rect::new(0, 0, 80, 22), model))
+            .unwrap();
+        terminal
+    }
 
-    let paragraph = Paragraph::new(content).block(block);
-    f.render_widget(paragraph, area);
+    fn buffer_text(terminal: &Terminal<TestBackend>) -> String {
+        let mut s = String::new();
+        let buffer = terminal.backend().buffer();
+        for y in 0..22 {
+            for x in 0..80 {
+                s.push_str(buffer.cell((x, y)).unwrap().symbol());
+            }
+            s.push('\n');
+        }
+        s
+    }
+
+    fn row_contains(buffer: &ratatui::buffer::Buffer, y: u16, needle: &str) -> bool {
+        let mut row = String::new();
+        for x in 0..buffer.area.width {
+            row.push_str(buffer.cell((x, y)).unwrap().symbol());
+        }
+        row.contains(needle)
+    }
+
+    #[test]
+    fn zone_c_widget_renders_c1_through_c4() {
+        let terminal = render_to_terminal(&model());
+        let s = buffer_text(&terminal);
+
+        assert!(s.contains("C1: Cycle Time"));
+        assert!(s.contains("C2: Throughput"));
+        assert!(s.contains("C3: WIP"));
+        assert!(s.contains("C4: Aging WIP"));
+        assert!(!s.contains("C5"));
+        assert!(!s.contains("Engagement"));
+    }
+
+    #[test]
+    fn zone_c_aging_highlights_stuck_tickets() {
+        let mut m = model();
+        m.c4 = AgingWip {
+            has_data: true,
+            entries: vec![
+                AgingEntry {
+                    key: "ABC-1".into(),
+                    status: "In Review".into(),
+                    days: 14,
+                    assignee: Some("Alice".into()),
+                },
+                AgingEntry {
+                    key: "ABC-2".into(),
+                    status: "In Progress".into(),
+                    days: 2,
+                    assignee: Some("Bob".into()),
+                },
+            ],
+            more_count: 0,
+            stuck_threshold_days: 7,
+        };
+        let terminal = render_to_terminal(&m);
+        let buffer = terminal.backend().buffer();
+
+        let mut stuck_has_highlight = false;
+        let mut fresh_has_highlight = false;
+        for y in 0..buffer.area.height {
+            if row_contains(buffer, y, "ABC-1") {
+                for x in 0..buffer.area.width {
+                    let cell = buffer.cell((x, y)).unwrap();
+                    if cell.fg == Color::Red && cell.modifier.contains(Modifier::BOLD) {
+                        stuck_has_highlight = true;
+                    }
+                }
+            }
+            if row_contains(buffer, y, "ABC-2") {
+                for x in 0..buffer.area.width {
+                    let cell = buffer.cell((x, y)).unwrap();
+                    if cell.fg == Color::Red && cell.modifier.contains(Modifier::BOLD) {
+                        fresh_has_highlight = true;
+                    }
+                }
+            }
+        }
+
+        assert!(stuck_has_highlight);
+        assert!(!fresh_has_highlight);
+    }
 }

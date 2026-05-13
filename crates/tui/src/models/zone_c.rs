@@ -1,10 +1,12 @@
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use pmflow_cache::dao::issues::list_issues_by_project;
-use pmflow_cache::dao::prs::{get_pr, list_pr_links_by_ticket};
 use pmflow_domain::Sprint;
 use pmflow_orchestrator::ProjectOrchestrator;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+
+const WIP_LIMIT: u32 = 5;
+const STUCK_THRESHOLD_DAYS: u32 = 7;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CycleTime {
@@ -24,34 +26,51 @@ pub struct Throughput {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct WipAging {
+pub struct Wip {
     pub has_data: bool,
-    pub active_count: u32,
+    pub counts: Vec<(String, u32)>,
+    pub total: u32,
     pub limit: Option<u32>,
-    pub buckets: Vec<(String, u32)>, // "<3d", "3-7d", "7-14d", "14d+"
-    pub stale_count: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ReviewLoad {
-    pub has_data: bool,
-    pub top_reviewers: Vec<(String, u32)>,
+pub struct AgingEntry {
+    pub key: String,
+    pub status: String,
+    pub days: u32,
+    pub assignee: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct EngagementSignals {
+pub struct AgingWip {
     pub has_data: bool,
-    pub recent_activity: u32,
-    pub active_participants: u32,
+    pub entries: Vec<AgingEntry>,
+    pub more_count: u32,
+    pub stuck_threshold_days: u32,
+}
+
+impl AgingWip {
+    /// Sorts entries by days desc, truncates to top 5, sets more_count to overflow.
+    pub fn from_entries(mut entries: Vec<AgingEntry>, stuck_threshold_days: u32) -> Self {
+        entries.sort_by(|a, b| b.days.cmp(&a.days).then_with(|| a.key.cmp(&b.key)));
+        let total = entries.len();
+        let more_count = total.saturating_sub(5) as u32;
+        entries.truncate(5);
+        Self {
+            has_data: !entries.is_empty(),
+            entries,
+            more_count,
+            stuck_threshold_days,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ZoneCModel {
     pub c1: CycleTime,
     pub c2: Throughput,
-    pub c3: WipAging,
-    pub c4: ReviewLoad,
-    pub c5: EngagementSignals,
+    pub c3: Wip,
+    pub c4: AgingWip,
 }
 
 pub async fn build_zone_c_model(
@@ -73,18 +92,15 @@ pub async fn build_zone_c_model(
     // C2: Throughput (last 4 weeks)
     let mut weekly_counts = vec![0; 4];
 
-    // C3: Wip Aging
-    let mut active_count = 0;
-    let mut stale_count = 0;
-    let mut wip_buckets = [0, 0, 0, 0]; // <3d, 3-7d, 7-14d, 14d+
+    // C3/C4: WIP status counts + aging entries
+    let mut wip_status_counts: HashMap<String, u32> = HashMap::new();
+    let mut aging_entries = Vec::new();
 
     for row in &issues_rows {
-        // Safe check for status
-        let is_done =
-            row.status.as_deref() == Some("Done") || row.status.as_deref() == Some("Closed");
-        let is_wip = row.status.as_deref() == Some("In Progress")
-            || row.status.as_deref() == Some("In Review")
-            || row.status.as_deref() == Some("In Test");
+        let is_done = row.status.as_deref().is_some_and(|status| {
+            status.eq_ignore_ascii_case("Done") || status.eq_ignore_ascii_case("Closed")
+        });
+        let is_wip = row.status.as_deref().is_some_and(is_wip_status);
 
         if is_done {
             if let (Some(created), Some(updated)) = (row.created_at, row.updated_at) {
@@ -102,22 +118,17 @@ pub async fn build_zone_c_model(
                 }
             }
         } else if is_wip {
-            active_count += 1;
-            if let Some(updated) = row.updated_at {
-                let days_in_status = (now - updated).num_days();
-                if days_in_status > 14 {
-                    stale_count += 1;
-                }
+            let status = row.status.clone().unwrap_or_default();
+            *wip_status_counts.entry(status.clone()).or_insert(0) += 1;
 
-                if days_in_status < 3 {
-                    wip_buckets[0] += 1;
-                } else if days_in_status < 7 {
-                    wip_buckets[1] += 1;
-                } else if days_in_status < 14 {
-                    wip_buckets[2] += 1;
-                } else {
-                    wip_buckets[3] += 1;
-                }
+            if let Some(updated) = row.updated_at {
+                let days = (now - updated).num_days().max(0) as u32;
+                aging_entries.push(AgingEntry {
+                    key: row.key.clone(),
+                    status,
+                    days,
+                    assignee: row.assignee.clone(),
+                });
             }
         }
     }
@@ -174,85 +185,104 @@ pub async fn build_zone_c_model(
         weekly_counts,
     };
 
-    let c3 = WipAging {
-        has_data: active_count > 0,
-        active_count,
-        limit: Some(5),
-        buckets: vec![
-            ("<3d".to_string(), wip_buckets[0]),
-            ("3-7d".to_string(), wip_buckets[1]),
-            ("7-14d".to_string(), wip_buckets[2]),
-            ("14d+".to_string(), wip_buckets[3]),
-        ],
-        stale_count,
+    let mut counts: Vec<(String, u32)> = wip_status_counts.into_iter().collect();
+    counts.sort_by(|a, b| a.0.cmp(&b.0));
+    let total = counts.iter().map(|(_, count)| *count).sum();
+    let c3 = Wip {
+        has_data: total > 0,
+        counts,
+        total,
+        limit: Some(WIP_LIMIT),
     };
 
-    let mut reviewer_counts: HashMap<String, u32> = HashMap::new();
-    let mut recent_activity = 0;
-    let mut participants = HashSet::new();
-    let mut pr_cache = HashSet::new();
-    let one_week_ago = now - Duration::days(7);
+    let c4 = AgingWip::from_entries(aging_entries, STUCK_THRESHOLD_DAYS);
 
-    for row in &issues_rows {
-        if let Ok(links) = list_pr_links_by_ticket(pool, &row.key).await {
-            for link in links {
-                if pr_cache.insert(link.pr_id.clone()) {
-                    if let Ok(Some(pr_row)) = get_pr(pool, &link.pr_id).await {
-                        let state = pr_row.state.as_deref().unwrap_or("").to_uppercase();
-                        let is_open = state == "OPEN";
+    Ok(ZoneCModel { c1, c2, c3, c4 })
+}
 
-                        if let Some(parts) = pr_row
-                            .raw_json
-                            .get("participants")
-                            .and_then(|p| p.as_array())
-                        {
-                            for p in parts {
-                                let role = p.get("role").and_then(|r| r.as_str());
-                                let name = p
-                                    .get("user")
-                                    .and_then(|u| u.get("display_name"))
-                                    .and_then(|n| n.as_str());
+fn is_wip_status(status: &str) -> bool {
+    status.eq_ignore_ascii_case("In Progress")
+        || status.eq_ignore_ascii_case("In Review")
+        || status.eq_ignore_ascii_case("In Test")
+}
 
-                                if is_open && role == Some("REVIEWER") {
-                                    if let Some(name) = name {
-                                        *reviewer_counts.entry(name.to_string()).or_insert(0) += 1;
-                                    }
-                                }
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-                                if let Some(date_str) =
-                                    p.get("participated_on").and_then(|d| d.as_str())
-                                {
-                                    if let Ok(dt) = date_str.parse::<DateTime<Utc>>() {
-                                        if dt >= one_week_ago {
-                                            recent_activity += 1;
-                                            if let Some(name) = name {
-                                                participants.insert(name.to_string());
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+    fn aging_entry(key: &str, days: u32) -> AgingEntry {
+        AgingEntry {
+            key: key.to_string(),
+            status: "In Progress".to_string(),
+            days,
+            assignee: None,
         }
     }
 
-    let mut top_reviewers: Vec<(String, u32)> = reviewer_counts.into_iter().collect();
-    top_reviewers.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    top_reviewers.truncate(5);
+    #[test]
+    fn zone_c_model_has_no_c5() {
+        let m = ZoneCModel {
+            c1: CycleTime {
+                has_data: false,
+                median_days: 0.0,
+                p90_days: 0.0,
+                delta_median: 0.0,
+                histogram: vec![],
+            },
+            c2: Throughput {
+                has_data: false,
+                current_week: 0,
+                avg_week: 0.0,
+                weekly_counts: vec![],
+            },
+            c3: Wip {
+                has_data: false,
+                counts: vec![],
+                total: 0,
+                limit: None,
+            },
+            c4: AgingWip {
+                has_data: false,
+                entries: vec![],
+                more_count: 0,
+                stuck_threshold_days: STUCK_THRESHOLD_DAYS,
+            },
+        };
 
-    let c4 = ReviewLoad {
-        has_data: !top_reviewers.is_empty(),
-        top_reviewers,
-    };
+        let _ = (m.c1, m.c2, m.c3.clone(), m.c4.clone());
+        assert!(matches!(m.c3, Wip { .. }));
+        assert!(matches!(m.c4, AgingWip { .. }));
+    }
 
-    let c5 = EngagementSignals {
-        has_data: recent_activity > 0 || !participants.is_empty(),
-        recent_activity,
-        active_participants: participants.len() as u32,
-    };
+    #[test]
+    fn aging_wip_sorts_by_age_desc() {
+        let result = AgingWip::from_entries(
+            vec![
+                aging_entry("PRJ-3", 3),
+                aging_entry("PRJ-14", 14),
+                aging_entry("PRJ-1", 1),
+                aging_entry("PRJ-9", 9),
+            ],
+            STUCK_THRESHOLD_DAYS,
+        );
 
-    Ok(ZoneCModel { c1, c2, c3, c4, c5 })
+        let days: Vec<u32> = result.entries.iter().map(|entry| entry.days).collect();
+        assert_eq!(days, vec![14, 9, 3, 1]);
+        assert_eq!(result.more_count, 0);
+        assert!(result.has_data);
+    }
+
+    #[test]
+    fn aging_wip_truncates_to_top_5_with_more_count() {
+        let entries = (1..=8)
+            .map(|days| aging_entry(&format!("PRJ-{days}"), days))
+            .collect();
+        let result = AgingWip::from_entries(entries, STUCK_THRESHOLD_DAYS);
+
+        assert_eq!(result.entries.len(), 5);
+        assert_eq!(result.entries[0].days, 8);
+        assert_eq!(result.entries[4].days, 4);
+        assert_eq!(result.more_count, 3);
+        assert_eq!(result.stuck_threshold_days, STUCK_THRESHOLD_DAYS);
+    }
 }

@@ -111,26 +111,22 @@ fn base_zone_c() -> ZoneCModel {
             avg_week: 38.5,
             weekly_counts: vec![35, 40, 38, 42],
         },
-        c3: WipAging {
+        c3: Wip {
             has_data: true,
-            active_count: 24,
+            counts: vec![("In Progress".into(), 2), ("In Review".into(), 1)],
+            total: 3,
             limit: Some(30),
-            buckets: vec![
-                ("<3d".into(), 10),
-                ("3-7d".into(), 8),
-                ("7-14d".into(), 4),
-                ("14d+".into(), 2),
-            ],
-            stale_count: 3,
         },
-        c4: ReviewLoad {
+        c4: AgingWip {
             has_data: true,
-            top_reviewers: vec![("alice".to_string(), 5), ("bob".to_string(), 4)],
-        },
-        c5: EngagementSignals {
-            has_data: true,
-            recent_activity: 8,
-            active_participants: 6,
+            entries: vec![AgingEntry {
+                key: "DASH-1".into(),
+                status: "In Progress".into(),
+                days: 2,
+                assignee: Some("Alice".into()),
+            }],
+            more_count: 0,
+            stuck_threshold_days: 7,
         },
     }
 }

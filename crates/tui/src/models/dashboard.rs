@@ -23,6 +23,8 @@ pub struct DashboardModel {
     pub active_project_idx: usize,
     pub zone_a: Option<ZoneAModel>,
     pub zone_b: Option<ZoneBModel>,
+    // W3.Z verified: only references ZoneCModel by name (no per-field access);
+    // no edit required for the C1-C4 redesign.
     pub zone_c: Option<ZoneCModel>,
     pub plugin_widgets: Vec<PluginWidget>,
     pub last_sync: String,

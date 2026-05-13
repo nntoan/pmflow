@@ -24,9 +24,7 @@ use pmflow_tui::models::zone_a::{
 use pmflow_tui::models::zone_b::{
     BugCount, BuildSignals, EscapedDefects, PrReviewLatency, ReopenedCount, ZoneBModel,
 };
-use pmflow_tui::models::zone_c::{
-    CycleTime, EngagementSignals, ReviewLoad, Throughput, WipAging, ZoneCModel,
-};
+use pmflow_tui::models::zone_c::{AgingEntry, AgingWip, CycleTime, Throughput, Wip, ZoneCModel};
 use pmflow_tui::plugins::contributions::RenderSpec;
 use pmflow_tui::state::alerts_state::AlertItem;
 use pmflow_tui::state::chat_state::{ChatMessage, ChatMode, ChatRole, Depth};
@@ -658,6 +656,7 @@ fn base_zone_b() -> ZoneBModel {
     }
 }
 
+// W3.Z: minimal compile-fix; full e2e fixture rebuild deferred to W5.
 fn base_zone_c() -> ZoneCModel {
     ZoneCModel {
         c1: CycleTime {
@@ -673,26 +672,22 @@ fn base_zone_c() -> ZoneCModel {
             avg_week: 3.3,
             weekly_counts: vec![3, 4, 3, 4],
         },
-        c3: WipAging {
+        c3: Wip {
             has_data: true,
-            active_count: 3,
+            counts: vec![("In Progress".to_owned(), 2), ("In Review".to_owned(), 1)],
+            total: 3,
             limit: Some(5),
-            buckets: vec![
-                ("<3d".to_owned(), 1),
-                ("3-7d".to_owned(), 1),
-                ("7-14d".to_owned(), 0),
-                ("14d+".to_owned(), 1),
-            ],
-            stale_count: 1,
         },
-        c4: ReviewLoad {
+        c4: AgingWip {
             has_data: true,
-            top_reviewers: vec![("Bob".to_owned(), 2), ("Carol".to_owned(), 1)],
-        },
-        c5: EngagementSignals {
-            has_data: true,
-            recent_activity: 5,
-            active_participants: 3,
+            entries: vec![AgingEntry {
+                key: "E2E-1".to_owned(),
+                status: "In Progress".to_owned(),
+                days: 2,
+                assignee: Some("Bob".to_owned()),
+            }],
+            more_count: 0,
+            stuck_threshold_days: 7,
         },
     }
 }
