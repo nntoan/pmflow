@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::Duration;
+use tracing::warn;
 
 const DEBOUNCE_MS: u64 = 500;
 
@@ -76,6 +77,24 @@ fn contribs_from_loaded(plugin: &LoadedPlugin) -> Contribs {
         widgets: plugin.registrations.widgets.len() as u32,
         alert_rules: plugin.registrations.alert_rules.len() as u32,
         hooks: plugin.registrations.hooks.len() as u32,
+    }
+}
+
+fn reload_file_with_reporting<F>(path: &Path, toasts: &mut ToastQueue, reload: F) -> bool
+where
+    F: FnOnce(&Path) -> pmflow_plugins::Result<()>,
+{
+    match reload(path) {
+        Ok(()) => true,
+        Err(err) => {
+            let msg = err.to_string();
+            warn!(path = %path.display(), error = %msg, "plugin reload failed");
+            toasts.push(
+                ToastLevel::Error,
+                format!("Plugin {}: {msg}", name_from_path(path)),
+            );
+            false
+        }
     }
 }
 
@@ -164,8 +183,10 @@ impl PluginIntegration {
                         contribs,
                     },
                 );
-                let _ = self.host.reload_file(path);
-                if announce_success {
+                let reload_ok = reload_file_with_reporting(path, toasts, |path| {
+                    self.host.reload_file(path).map(|_| ())
+                });
+                if announce_success && reload_ok {
                     toasts.push(
                         ToastLevel::Info,
                         format!("Plugin {} reloaded (v{version})", name_from_path(path)),
@@ -259,5 +280,29 @@ impl PluginIntegration {
                 status: status.clone(),
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn plugin_reload_failure_pushes_status_error() {
+        let mut toasts = ToastQueue::new(5, Duration::from_secs(60));
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reload_fail.lua");
+        std::fs::write(&path, "pmflow.register_alert_rule { id=\"ok\", display_name=\"Ok\", description=\"Ok\", evaluate=function(ctx) return {} end }").unwrap();
+
+        reload_file_with_reporting(&path, &mut toasts, |_| {
+            std::fs::remove_file(&path).unwrap();
+            PluginHost::load_plugin_file(&path).map(|_| ())
+        });
+
+        assert_eq!(toasts.len(), 1);
+        let toast = toasts.iter().next().unwrap();
+        assert_eq!(toast.level, ToastLevel::Error);
+        assert!(!toast.text.is_empty());
     }
 }
