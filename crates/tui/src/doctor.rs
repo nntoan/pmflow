@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 use pmflow_common::secrets::{ExposeSecret, SecretStore, Service};
 
+use crate::sync_probe::block_on_isolated;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckStatus {
     Ok,
@@ -36,72 +38,64 @@ pub struct RealDoctorProbes;
 impl DoctorProbes for RealDoctorProbes {
     fn probe_jira(&self, base_url: &str, username: &str, password: &str) -> CheckStatus {
         let url = format!("{}/rest/api/2/myself", base_url.trim_end_matches('/'));
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return CheckStatus::Fail(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            let creds = crate::setup::encode_basic(username, password);
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status().is_success() => CheckStatus::Ok,
-                Ok(resp) => CheckStatus::Fail(format!("HTTP {}", resp.status())),
-                Err(e) => CheckStatus::Fail(e.to_string()),
-            }
+        let creds = crate::setup::encode_basic(username, password);
+        // INVARIANT: doctor runs under `#[tokio::main]`; building a tokio
+        // runtime on the current thread would panic ("Cannot start a runtime
+        // from within a runtime"). `block_on_isolated` drives the future on a
+        // dedicated OS thread to escape the outer reactor.
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status().is_success() => CheckStatus::Ok,
+                    Ok(resp) => CheckStatus::Fail(format!("HTTP {}", resp.status())),
+                    Err(e) => CheckStatus::Fail(e.to_string()),
+                }
+            }))
         })
     }
 
     fn probe_confluence(&self, base_url: &str, token: &str) -> CheckStatus {
         let url = format!("{}/rest/api/space?limit=1", base_url.trim_end_matches('/'));
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return CheckStatus::Fail(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status().is_success() => CheckStatus::Ok,
-                Ok(resp) => CheckStatus::Fail(format!("HTTP {}", resp.status())),
-                Err(e) => CheckStatus::Fail(e.to_string()),
-            }
+        let token = token.to_string();
+        // See `probe_jira` for nested-runtime rationale.
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status().is_success() => CheckStatus::Ok,
+                    Ok(resp) => CheckStatus::Fail(format!("HTTP {}", resp.status())),
+                    Err(e) => CheckStatus::Fail(e.to_string()),
+                }
+            }))
         })
     }
 
     fn probe_bitbucket(&self, base_url: &str, username: &str, app_password: &str) -> CheckStatus {
         let url = format!("{}/2.0/user", base_url.trim_end_matches('/'));
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return CheckStatus::Fail(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            let creds = crate::setup::encode_basic(username, app_password);
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status().is_success() => CheckStatus::Ok,
-                Ok(resp) => CheckStatus::Fail(format!("HTTP {}", resp.status())),
-                Err(e) => CheckStatus::Fail(e.to_string()),
-            }
+        let creds = crate::setup::encode_basic(username, app_password);
+        // See `probe_jira` for nested-runtime rationale.
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status().is_success() => CheckStatus::Ok,
+                    Ok(resp) => CheckStatus::Fail(format!("HTTP {}", resp.status())),
+                    Err(e) => CheckStatus::Fail(e.to_string()),
+                }
+            }))
         })
     }
 }
