@@ -11,6 +11,8 @@ use url::Url;
 
 use pmflow_common::secrets::{Credential, SecretStore, Service};
 
+use crate::sync_probe::block_on_isolated;
+
 // ─── Probe trait (mockable) ───────────────────────────────────────────────────
 
 /// Result of probing a single service endpoint.
@@ -35,75 +37,61 @@ pub struct RealProbes;
 impl WizardProbes for RealProbes {
     fn probe_jira(&self, base_url: &str, username: &str, password: &str) -> ProbeResult {
         let url = format!("{}/rest/api/2/myself", base_url.trim_end_matches('/'));
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return ProbeResult::Unreachable(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            let creds = base64_encode(&format!("{username}:{password}"));
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
-                Ok(resp) if resp.status() == 401 => ProbeResult::AuthFailed,
-                Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
-                Err(e) => ProbeResult::Unreachable(e.to_string()),
-            }
+        let creds = base64_encode(&format!("{username}:{password}"));
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
+                    Ok(resp) if resp.status() == 401 => ProbeResult::AuthFailed,
+                    Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
+                    Err(e) => ProbeResult::Unreachable(e.to_string()),
+                }
+            }))
         })
     }
 
     fn probe_confluence(&self, base_url: &str, token: &str) -> ProbeResult {
         let url = format!("{}/rest/api/space?limit=1", base_url.trim_end_matches('/'));
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return ProbeResult::Unreachable(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
-                Ok(resp) if resp.status() == 401 => ProbeResult::AuthFailed,
-                Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
-                Err(e) => ProbeResult::Unreachable(e.to_string()),
-            }
+        let token = token.to_string();
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Bearer {token}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
+                    Ok(resp) if resp.status() == 401 => ProbeResult::AuthFailed,
+                    Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
+                    Err(e) => ProbeResult::Unreachable(e.to_string()),
+                }
+            }))
         })
     }
 
     fn probe_bitbucket(&self, base_url: &str, username: &str, app_password: &str) -> ProbeResult {
         let url = format!("{}/2.0/user", base_url.trim_end_matches('/'));
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return ProbeResult::Unreachable(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            let creds = base64_encode(&format!("{username}:{app_password}"));
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
-                Ok(resp) if resp.status() == 401 => ProbeResult::AuthFailed,
-                Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
-                Err(e) => ProbeResult::Unreachable(e.to_string()),
-            }
+        let creds = base64_encode(&format!("{username}:{app_password}"));
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
+                    Ok(resp) if resp.status() == 401 => ProbeResult::AuthFailed,
+                    Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
+                    Err(e) => ProbeResult::Unreachable(e.to_string()),
+                }
+            }))
         })
     }
 
@@ -112,26 +100,21 @@ impl WizardProbes for RealProbes {
             "{}/rest/tempo-timesheets/4/worklogs?from=2025-01-01&to=2025-01-02&limit=1",
             jira_base_url.trim_end_matches('/')
         );
-        let rt = match tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(r) => r,
-            Err(e) => return ProbeResult::Unreachable(e.to_string()),
-        };
-        rt.block_on(async {
-            let client = pmflow_common::http::ReadOnlyHttpClient::new();
-            let mut headers = reqwest::header::HeaderMap::new();
-            let creds = base64_encode(&format!("{username}:{password}"));
-            if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
-                headers.insert(reqwest::header::AUTHORIZATION, v);
-            }
-            match client.get(&url, headers).await {
-                Ok(resp) if resp.status() == 404 => ProbeResult::Unreachable("404".to_string()),
-                Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
-                Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
-                Err(e) => ProbeResult::Unreachable(e.to_string()),
-            }
+        let creds = base64_encode(&format!("{username}:{password}"));
+        block_on_isolated(move || {
+            Box::new(Box::pin(async move {
+                let client = pmflow_common::http::ReadOnlyHttpClient::new();
+                let mut headers = reqwest::header::HeaderMap::new();
+                if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!("Basic {creds}")) {
+                    headers.insert(reqwest::header::AUTHORIZATION, v);
+                }
+                match client.get(&url, headers).await {
+                    Ok(resp) if resp.status() == 404 => ProbeResult::Unreachable("404".to_string()),
+                    Ok(resp) if resp.status().is_success() => ProbeResult::Ok,
+                    Ok(resp) => ProbeResult::Unreachable(format!("HTTP {}", resp.status())),
+                    Err(e) => ProbeResult::Unreachable(e.to_string()),
+                }
+            }))
         })
     }
 }
