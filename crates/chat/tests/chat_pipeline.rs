@@ -318,7 +318,7 @@ fn orchestrator(cache: Cache) -> (Arc<Cache>, ProjectOrchestrator) {
     let conf = Arc::new(
         pmflow_confluence_client::ConfluenceClient::new(
             "https://confluence.invalid",
-            SecretString::new("token".to_owned()),
+            SecretString::from("token".to_owned()),
             ReadOnlyHttpClient::new(),
         )
         .expect("confluence"),

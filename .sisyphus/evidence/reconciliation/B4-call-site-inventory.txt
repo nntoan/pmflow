@@ -1,0 +1,53 @@
+./crates/llm/tests/providers.rs:1:use pmflow_common::secrets::{Credential, MockSecretStore, SecretStore, Service};
+./crates/llm/src/factory.rs:2:use pmflow_common::secrets::{SecretStore, Service};
+./crates/llm/src/factory.rs:29:                cred.secret().expose(),
+./crates/llm/src/factory.rs:42:                cred.secret().expose(),
+./crates/chat/tests/chat_pipeline.rs:26:use pmflow_common::secrets::{Credential, SecretString};
+./crates/chat/tests/chat_pipeline.rs:321:            SecretString::new("token".to_owned()),
+./crates/tui/tests/doctor.rs:3:use pmflow_common::secrets::{MockSecretStore, SecretStore, Service};
+./crates/tui/tests/setup.rs:3:use pmflow_common::secrets::{MockSecretStore, SecretStore, Service};
+./crates/tui/src/doctor.rs:8:use pmflow_common::secrets::{SecretStore, Service};
+./crates/tui/src/doctor.rs:169:                Ok(c) => probes.probe_jira(&cfg.jira.base_url, &c.username, c.secret().expose()),
+./crates/tui/src/doctor.rs:174:                Ok(c) => probes.probe_confluence(&cfg.confluence.base_url, c.secret().expose()),
+./crates/tui/src/doctor.rs:182:                    c.secret().expose(),
+./crates/tui/src/main.rs:57:    use pmflow_common::secrets::KeyringStore;
+./crates/tui/src/setup.rs:12:use pmflow_common::secrets::{Credential, SecretStore, Service};
+./crates/jira_client/tests/support.rs:3:use pmflow_common::secrets::{Credential, MockSecretStore, SecretStore, Service};
+./crates/jira_client/tests/live.rs:1:use pmflow_common::secrets::Credential;
+./crates/jira_client/src/client.rs:8:use pmflow_common::secrets::{Credential, SecretStore, Service};
+./crates/jira_client/src/client.rs:314:    let raw = format!("{}:{}", cred.username, cred.secret().expose());
+./crates/confluence_client/tests/wiremock_endpoints.rs:2:use pmflow_common::secrets::SecretString;
+./crates/confluence_client/tests/wiremock_endpoints.rs:8:    let token = SecretString::new("test-pat-token".to_string());
+./crates/confluence_client/src/client.rs:3:use pmflow_common::secrets::SecretString;
+./crates/confluence_client/src/client.rs:17:    token: SecretString,
+./crates/confluence_client/src/client.rs:21:    pub fn new(base_url: &str, token: SecretString, http: ReadOnlyHttpClient) -> Result<Self> {
+./crates/confluence_client/src/client.rs:33:        let value = format!("Bearer {}", self.token.expose());
+./crates/common/tests/secrets.rs:1:use pmflow_common::secrets::{Credential, MockSecretStore, SecretStore, Service};
+./crates/common/tests/secrets.rs:10:    assert_eq!(got.secret().expose(), "supersecret123");
+./crates/common/tests/secrets.rs:85:    use pmflow_common::secrets::KeyringStore;
+./crates/common/tests/secrets.rs:96:    assert_eq!(got.secret().expose(), "testpass_roundtrip");
+./crates/common/src/config.rs:22:use crate::secrets::SecretString;
+./crates/common/src/config.rs:44:    pub api_token: Option<SecretString>,
+./crates/common/src/config.rs:67:) -> Result<Option<SecretString>, D::Error>
+./crates/common/src/config.rs:71:    Option::<String>::deserialize(deserializer).map(|token| token.map(SecretString::new))
+./crates/common/src/config.rs:75:    token: &Option<SecretString>,
+./crates/common/src/config.rs:425:                api_token: Some(SecretString::new("super-secret-token-xyz".into())),
+./crates/common/src/secrets.rs:26:pub struct SecretString(Zeroizing<String>);
+./crates/common/src/secrets.rs:28:impl SecretString {
+./crates/common/src/secrets.rs:38:impl Clone for SecretString {
+./crates/common/src/secrets.rs:44:impl Default for SecretString {
+./crates/common/src/secrets.rs:50:impl fmt::Debug for SecretString {
+./crates/common/src/secrets.rs:56:impl fmt::Display for SecretString {
+./crates/common/src/secrets.rs:64:    secret: SecretString,
+./crates/common/src/secrets.rs:71:            secret: SecretString::new(secret),
+./crates/common/src/secrets.rs:75:    pub fn secret(&self) -> &SecretString {
+./crates/common/src/secrets.rs:137:            "s": cred.secret().expose(),
+./crates/common/src/secrets.rs:194:            (cred.username.clone(), cred.secret().expose().to_string()),
+./crates/e2e/src/driver.rs:11:use pmflow_common::secrets::{Credential, MockSecretStore, SecretStore, Service};
+./crates/bitbucket_client/tests/wiremock_endpoints.rs:4:use pmflow_common::secrets::Credential;
+./crates/bitbucket_client/src/client.rs:9:use pmflow_common::secrets::Credential;
+./crates/bitbucket_client/src/client.rs:48:        let raw = format!("{}:{}", self.cred.username, self.cred.secret().expose());
+./crates/orchestrator/tests/orchestrator.rs:10:use pmflow_common::secrets::{Credential, SecretString};
+./crates/orchestrator/tests/orchestrator.rs:53:            SecretString::new("token".to_string()),
+./crates/orchestrator/src/lib.rs:19:use pmflow_common::secrets::{Credential, SecretString};
+./crates/orchestrator/src/lib.rs:237:        token: SecretString,

@@ -5,7 +5,7 @@ use wiremock::matchers::{header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn make_client(base_url: &str) -> ConfluenceClient {
-    let token = SecretString::new("test-pat-token".to_string());
+    let token = SecretString::from("test-pat-token".to_string());
     let http = ReadOnlyHttpClient::new();
     ConfluenceClient::new(base_url, token, http).expect("client creation should succeed")
 }

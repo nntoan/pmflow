@@ -1,5 +1,5 @@
 use pmflow_common::config::LlmConfig;
-use pmflow_common::secrets::{SecretStore, Service};
+use pmflow_common::secrets::{ExposeSecret, SecretStore, Service};
 
 use crate::{
     AnthropicProvider, LlmError, LlmProvider, OllamaProvider, OpenAiCompatProvider, Result,
@@ -26,7 +26,7 @@ pub fn make_provider(
             Ok(Box::new(OpenAiCompatProvider::new(
                 &cfg.base_url,
                 &cfg.model,
-                cred.secret().expose(),
+                cred.secret().expose_secret(),
             )))
         }
         "anthropic" => {
@@ -39,7 +39,7 @@ pub fn make_provider(
             Ok(Box::new(AnthropicProvider::new(
                 &cfg.base_url,
                 &cfg.model,
-                cred.secret().expose(),
+                cred.secret().expose_secret(),
             )))
         }
         other => Err(LlmError::UnsupportedProvider(other.to_string())),

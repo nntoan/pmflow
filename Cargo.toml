@@ -42,6 +42,7 @@ mlua = { version = "0.10", features = ["lua54", "vendored"] }
 notify-rust = "4"
 notify = "6"
 keyring = "3"
+secrecy = "0.10"
 zeroize = { version = "1", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }

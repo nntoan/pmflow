@@ -6,7 +6,7 @@ use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
 use tracing::debug;
 
 use pmflow_common::http::ReadOnlyHttpClient;
-use pmflow_common::secrets::Credential;
+use pmflow_common::secrets::{Credential, ExposeSecret};
 
 use crate::dto::{BbCommit, BbPullRequest, Branch, PagedResponse, PrStateFilter, Repo};
 use crate::error::BitbucketError;
@@ -45,7 +45,11 @@ impl BitbucketClient {
     }
 
     fn auth_headers(&self) -> Result<HeaderMap, BitbucketError> {
-        let raw = format!("{}:{}", self.cred.username, self.cred.secret().expose());
+        let raw = format!(
+            "{}:{}",
+            self.cred.username,
+            self.cred.secret().expose_secret()
+        );
         let encoded = base64::engine::general_purpose::STANDARD.encode(raw.as_bytes());
         let value = HeaderValue::from_str(&format!("Basic {encoded}"))
             .map_err(|e| BitbucketError::InvalidUrl(e.to_string()))?;

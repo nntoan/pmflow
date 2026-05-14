@@ -1,8 +1,8 @@
 use anyhow::{anyhow, Result};
+pub use secrecy::{ExposeSecret, SecretString};
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Mutex;
-use zeroize::Zeroizing;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Service {
@@ -23,42 +23,6 @@ impl Service {
     }
 }
 
-pub struct SecretString(Zeroizing<String>);
-
-impl SecretString {
-    pub fn new(s: String) -> Self {
-        Self(Zeroizing::new(s))
-    }
-
-    pub fn expose(&self) -> &str {
-        &self.0
-    }
-}
-
-impl Clone for SecretString {
-    fn clone(&self) -> Self {
-        Self(Zeroizing::new(self.0.as_str().to_string()))
-    }
-}
-
-impl Default for SecretString {
-    fn default() -> Self {
-        Self(Zeroizing::new(String::new()))
-    }
-}
-
-impl fmt::Debug for SecretString {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "<redacted>")
-    }
-}
-
-impl fmt::Display for SecretString {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "<redacted>")
-    }
-}
-
 pub struct Credential {
     pub username: String,
     secret: SecretString,
@@ -68,7 +32,7 @@ impl Credential {
     pub fn new(username: String, secret: String) -> Self {
         Self {
             username,
-            secret: SecretString::new(secret),
+            secret: SecretString::from(secret),
         }
     }
 
@@ -134,7 +98,7 @@ impl SecretStore for KeyringStore {
             .map_err(|e| anyhow!("keyring entry error: {e}"))?;
         let payload = serde_json::json!({
             "u": cred.username,
-            "s": cred.secret().expose(),
+            "s": cred.secret().expose_secret(),
         })
         .to_string();
         entry
@@ -191,7 +155,10 @@ impl SecretStore for MockSecretStore {
         let mut store = self.store.lock().expect("lock poisoned");
         store.insert(
             service.keyring_name(),
-            (cred.username.clone(), cred.secret().expose().to_string()),
+            (
+                cred.username.clone(),
+                cred.secret().expose_secret().to_string(),
+            ),
         );
         Ok(())
     }
