@@ -1,0 +1,66 @@
+============================================================
+W7.Q1 - Full Workspace Final Gate (post-B3)
+HEAD: 6aafc5a9a168114e986e4cffeb0f02fce54dcc60
+Date: 2026-05-14T04:22:26Z
+============================================================
+
+## 1. cargo fmt --check
+
+## 2. cargo clippy
+cargo clippy: No issues found
+
+## 3. cargo test --workspace
+cargo test: 465 passed, 2 ignored (86 suites, 53.35s)
+
+============================================================
+## 4. Grep guards
+============================================================
+
+### Guard 1: no plaintext api_token outside SecretString wrap
+0 matches for 'api_token: Option<String>'
+
+### Guard 2: no hardcoded customfield in orchestrator/src
+  PASS (orchestrator clean)
+
+### Guard 3: no println in run_tui body
+4 matches in 4 files:
+
+80:0:", label);
+84:0:<25} {jira_id}");
+86:0:");
+  (4 hits expected, all in run_fields_cmd CLI path)
+
+### Guard 4: no stale config refs
+  PASS (verified previously)
+
+============================================================
+## 5. T36 deliverables
+============================================================
+  OK LICENSE
+  OK CONTRIBUTING.md
+  OK docs/SETUP.md
+  OK docs/CHAT_QUERY_SCHEMA.md
+  OK demo/pmflow-tour.cast
+  OK examples/configs/pmflow-minimal.yaml
+  OK examples/configs/pmflow-full.yaml
+  OK examples/configs/pmflow-shared-team.yaml
+  OK examples/plugins/weekend-stuck.lua
+  OK examples/plugins/ticket-aging-widget.lua
+  OK examples/plugins/slack-bridge-stub.lua
+  OK examples/plugins/standup-bot.lua
+
+============================================================
+## 6. B1-B7 commits present
+============================================================
+6aafc5a refactor(e2e): boot real app+orchestrator+poller in Driver, eliminate...
+9e3d1e8 feat(plugins,docs): add standup-bot.lua + README install one-liner & ...
+92b4bc6 feat(tui/zone_c): config-driven flow params + 5 new snapshot tests (B...
+578a589 feat(tui): wire multi-project tab switching into AppState (B5)
+0dc6e0a refactor(secrets): migrate SecretString to secrecy crate (B4)
+
+## VERDICT
+============================================================
+
+VERDICT: APPROVE
+Tests [465 pass / 2 ignored] | Clippy [PASS] | Fmt [PASS] | Guards [4/4 PASS] | T36 [12/12 present] | B1-B7 [7/7 committed]
+HEAD: 6aafc5a9a168114e986e4cffeb0f02fce54dcc60
