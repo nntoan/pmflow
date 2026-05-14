@@ -1,4 +1,5 @@
 use crate::keymap::{Action, Keymap};
+use crate::models::dashboard::DashboardModel;
 use crate::mouse::{HitRegion, HitTarget, MouseDispatcher, MouseOutcome};
 use crate::state::alerts_state::AlertsState;
 use crate::state::chat_state::ChatState;
@@ -54,6 +55,7 @@ pub struct AppState {
     /// URL queued by a chat-link click; runtime drains via
     /// [`AppState::take_pending_open_url`] and invokes `open::that`.
     pub pending_open_url: Option<String>,
+    pub dashboard: DashboardModel,
     pub chat_state: ChatState<'static>,
     pub alerts_state: AlertsState,
     pub help_state: HelpState,
@@ -78,12 +80,20 @@ impl AppState {
             mouse: MouseDispatcher::new(),
             hit_regions: Vec::new(),
             pending_open_url: None,
+            dashboard: DashboardModel::default(),
             chat_state: ChatState::new(),
             alerts_state: AlertsState::new(),
             help_state: HelpState::new(),
             plugins_state: crate::state::plugins_state::PluginsState::new(),
             plugin_integration: crate::plugin_integration::PluginIntegration::empty(),
             toasts: crate::toast::ToastQueue::default(),
+        }
+    }
+
+    pub fn new_from_config(config: &pmflow_common::config::Config) -> Self {
+        Self {
+            dashboard: DashboardModel::from_config(config),
+            ..Self::new()
         }
     }
 
@@ -218,11 +228,26 @@ impl AppState {
                     self.current_view = View::Plugins;
                 }
             }
+            Msg::Action(Action::SelectProject(idx)) => {
+                self.select_project(idx);
+            }
+            Msg::Action(Action::NextProject) => {
+                self.select_project(self.dashboard.active_project_idx.saturating_add(1));
+            }
+            Msg::Action(Action::PrevProject) => {
+                let project_count = self.dashboard.projects.len().max(1);
+                self.select_project(self.dashboard.active_project_idx + project_count - 1);
+            }
             Msg::Action(_) => {
                 // Action variants without dedicated state changes are
                 // forwarded to view-specific handlers (T29+). No-op here.
             }
         }
+    }
+
+    fn select_project(&mut self, idx: usize) {
+        let project_count = self.dashboard.projects.len().max(1);
+        self.dashboard.active_project_idx = idx % project_count;
     }
 }
 
@@ -256,13 +281,17 @@ pub fn render(f: &mut Frame, app: &mut AppState) {
     } else if app.current_view == View::Plugins {
         crate::views::plugins::render(f, chunks[1], &mut app.plugins_state);
     } else {
-        let body_text = match app.current_view {
-            View::Dashboard => "Dashboard View (T27-T30: Widgets pending)",
-            _ => "",
-        };
-        let body =
-            Paragraph::new(body_text).block(Block::default().borders(Borders::ALL).title("Body"));
-        f.render_widget(body, chunks[1]);
+        match app.current_view {
+            View::Dashboard => {
+                // Previously: "Dashboard View (T27-T30: Widgets pending)".
+                crate::views::dashboard::render(f, chunks[1], &app.dashboard);
+            }
+            _ => {
+                let body =
+                    Paragraph::new("").block(Block::default().borders(Borders::ALL).title("Body"));
+                f.render_widget(body, chunks[1]);
+            }
+        }
     }
 
     // Footer
@@ -345,5 +374,37 @@ mod tests {
         // Quit
         app.update(Msg::Quit);
         assert!(app.should_quit);
+    }
+
+    #[test]
+    fn appstate_select_project_updates_active_idx() {
+        let mut app = AppState::new();
+        app.dashboard.projects = vec!["PRJ".into(), "OPS".into(), "ENG".into()];
+        app.dashboard.active_project_idx = 0;
+
+        app.update(Msg::Action(Action::SelectProject(2)));
+
+        assert_eq!(app.dashboard.active_project_idx, 2);
+    }
+
+    #[test]
+    fn appstate_select_project_wraps_modulo_len() {
+        let mut app = AppState::new();
+        app.dashboard.projects = vec!["PRJ".into(), "OPS".into(), "ENG".into()];
+
+        app.update(Msg::Action(Action::SelectProject(7)));
+
+        assert_eq!(app.dashboard.active_project_idx, 1);
+    }
+
+    #[test]
+    fn appstate_next_project_advances_idx() {
+        let mut app = AppState::new();
+        app.dashboard.projects = vec!["PRJ".into(), "OPS".into(), "ENG".into()];
+        app.dashboard.active_project_idx = 0;
+
+        app.update(Msg::Action(Action::NextProject));
+
+        assert_eq!(app.dashboard.active_project_idx, 1);
     }
 }

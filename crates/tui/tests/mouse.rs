@@ -62,6 +62,22 @@ fn mouse_tab_click_routes_to_clicked_tab_not_focused() {
 }
 
 #[test]
+fn mouse_tab_click_updates_appstate_active_project() {
+    let mut app = AppState::new();
+    app.dashboard.projects = vec!["PRJ".into(), "OPS".into(), "ENG".into()];
+    app.register_hit_region(Rect::new(0, 1, 10, 1), HitTarget::Tab(0));
+    app.register_hit_region(Rect::new(10, 1, 10, 1), HitTarget::Tab(1));
+
+    let msg = app.handle_terminal_event(crossterm::event::Event::Mouse(click(15, 1)));
+    assert_eq!(msg, Some(Msg::Action(Action::SelectProject(1))));
+    if let Some(msg) = msg {
+        app.update(msg);
+    }
+
+    assert_eq!(app.dashboard.active_project_idx, 1);
+}
+
+#[test]
 fn mouse_click_zone_focuses_zone() {
     let regions = vec![
         HitRegion::new(Rect::new(0, 0, 30, 20), HitTarget::Zone(ZoneId::A)),
