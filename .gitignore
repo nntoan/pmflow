@@ -71,3 +71,4 @@ tarpaulin-report.html
 *.rej
 .sisyphus/evidence/
 .sisyphus/scratch/
+.gitnexus

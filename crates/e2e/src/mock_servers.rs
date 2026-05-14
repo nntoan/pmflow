@@ -1,7 +1,7 @@
 use anyhow::Result;
 use pmflow_domain::{Issue, PullRequest, Sprint};
 use serde_json::{json, Value};
-use wiremock::matchers::{method, path, path_regex};
+use wiremock::matchers::{method, path, path_regex, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::fixture_json;
@@ -126,10 +126,11 @@ impl MockServers {
     async fn mount_success_fixtures(&self) -> Result<()> {
         let jira_projects = fixture_json("jira/projects.json")?;
         let jira_search = fixture_json("jira/search.json")?;
+        let jira_issue = jira_search["issues"][0].clone();
         let jira_sprint = fixture_json("jira/sprint.json")?;
-        let jira_issue = fixture_json("jira/issue.json")?;
         let bitbucket_prs = fixture_json("bitbucket/prs.json")?;
         let confluence_search = fixture_json("confluence/search.json")?;
+        let confluence_page = confluence_search["results"][0].clone();
 
         Mock::given(method("GET"))
             .and(path("/rest/api/2/project"))
@@ -143,6 +144,7 @@ impl MockServers {
             .await;
         Mock::given(method("GET"))
             .and(path_regex(r"/rest/agile/1\.0/board/\d+/sprint"))
+            .and(query_param("startAt", "0"))
             .respond_with(ResponseTemplate::new(200).set_body_json(jira_sprint))
             .mount(&self.jira)
             .await;
@@ -162,8 +164,28 @@ impl MockServers {
             .mount(&self.bitbucket)
             .await;
         Mock::given(method("GET"))
+            .and(path_regex(r"/repositories/e2e/pmflow/commits"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "values": [
+                    {
+                        "hash": "abc123",
+                        "message": "PRJ-1234 ship dashboard",
+                        "author": { "raw": "Alice <alice@example.com>" },
+                        "date": "2026-04-10T01:00:00Z",
+                        "parents": []
+                    }
+                ]
+            })))
+            .mount(&self.bitbucket)
+            .await;
+        Mock::given(method("GET"))
             .and(path("/rest/api/content/search"))
             .respond_with(ResponseTemplate::new(200).set_body_json(confluence_search))
+            .mount(&self.confluence)
+            .await;
+        Mock::given(method("GET"))
+            .and(path_regex(r"/rest/api/content/[^/]+"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(confluence_page))
             .mount(&self.confluence)
             .await;
         Ok(())

@@ -6,15 +6,6 @@ use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, Utc};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use pmflow_domain::alert::AlertSeverity;
-use pmflow_tui::models::dashboard::{DashboardModel, PluginWidget};
-use pmflow_tui::models::zone_a::{
-    CommitmentDelivery, EstimateBurn, Pace, RiskyTicket, SpilloverRisk, SprintProgress, ZoneAModel,
-};
-use pmflow_tui::models::zone_b::{
-    BugCount, BuildSignals, EscapedDefects, PrReviewLatency, ReopenedCount, ZoneBModel,
-};
-use pmflow_tui::models::zone_c::{AgingEntry, AgingWip, CycleTime, Throughput, Wip, ZoneCModel};
-use pmflow_tui::plugins::contributions::RenderSpec;
 use pmflow_tui::state::alerts_state::AlertItem;
 use pmflow_tui::state::chat_state::{ChatMessage, ChatRole};
 use ratatui::backend::TestBackend;
@@ -93,161 +84,10 @@ pub(crate) fn chat_msg(role: ChatRole, content: impl Into<String>) -> ChatMessag
     }
 }
 
-pub(crate) fn dashboard_model(
-    active: usize,
-    last_sync: DateTime<Utc>,
-    footer_error: Option<&str>,
-) -> DashboardModel {
-    let projects = vec!["PRJ".to_owned(), "OPS".to_owned(), "ENG".to_owned()];
-    let project_name = projects
-        .get(active)
-        .cloned()
-        .unwrap_or_else(|| "PRJ".to_owned());
-    let mut zone_a = base_zone_a();
-    zone_a.a1.name = format!("Sprint 34 - {project_name}");
-    if active == 1 {
-        zone_a.a1.completed_tickets = 2;
-        zone_a.a1.pct_complete = 0.4;
-        zone_a.a1.pace = Pace::Behind;
-    } else if active == 2 {
-        zone_a.a1.completed_tickets = 5;
-        zone_a.a1.pct_complete = 1.0;
-        zone_a.a1.pace = Pace::Ahead;
-    }
-    DashboardModel {
-        version: "0.1.0".to_owned(),
-        project_name,
-        project_current: active + 1,
-        project_total: 3,
-        sprint_name: "Sprint 34".to_owned(),
-        sprint_day_current: 7,
-        sprint_day_total: 14,
-        projects,
-        active_project_idx: active,
-        zone_a: Some(zone_a),
-        zone_b: Some(base_zone_b()),
-        zone_c: Some(base_zone_c()),
-        plugin_widgets: vec![PluginWidget {
-            id: "fixture_widget".to_owned(),
-            title: "Fixture Widget".to_owned(),
-            spec: RenderSpec::Text("13 widgets populated via fixture data".to_owned()),
-        }],
-        last_sync: footer_error
-            .map(ToOwned::to_owned)
-            .unwrap_or_else(|| last_sync.format("%H:%M:%S UTC").to_string()),
-        active_alerts: 1,
-    }
-}
-
 pub(crate) fn fixed_time() -> DateTime<Utc> {
     DateTime::parse_from_rfc3339("2026-05-01T15:00:00Z")
         .map(|dt| dt.with_timezone(&Utc))
         .unwrap_or_else(|_| Utc::now())
-}
-
-fn base_zone_a() -> ZoneAModel {
-    ZoneAModel {
-        a1: SprintProgress {
-            name: "Sprint 34".to_owned(),
-            day_current: 7,
-            day_total: 14,
-            countdown_days: 7,
-            completed_tickets: 4,
-            total_tickets: 5,
-            completed_points: 11.0,
-            total_points: 19.0,
-            pct_complete: 0.8,
-            pace: Pace::Ahead,
-        },
-        a2: CommitmentDelivery {
-            committed_tickets: 5,
-            delivered_tickets: 4,
-            spillover_tickets: 1,
-            spillover_hours: 14.0,
-        },
-        a3: SpilloverRisk {
-            risky_tickets: vec![RiskyTicket {
-                key: "PRJ-1238".to_owned(),
-                assignee: "Eve".to_owned(),
-                remaining_hours: 14.0,
-                status: "In Progress".to_owned(),
-            }],
-        },
-        a4: EstimateBurn {
-            daily_burn: vec![34.0, 30.0, 26.0, 22.0, 18.0, 14.0, 10.0, 8.0],
-            ideal_burn: vec![34.0, 31.0, 28.0, 25.0, 22.0, 19.0, 16.0, 13.0],
-            current_gap_hours: -5.0,
-        },
-    }
-}
-
-fn base_zone_b() -> ZoneBModel {
-    ZoneBModel {
-        b1: BugCount {
-            blocker: 1,
-            critical: 1,
-            major: 2,
-            minor: 3,
-            trivial: 1,
-            unprioritized: 0,
-            blocker_delta: 0,
-            critical_delta: -1,
-            major_delta: 1,
-            minor_delta: 0,
-            trivial_delta: 0,
-            unprioritized_delta: 0,
-        },
-        b2: ReopenedCount {
-            count: 1,
-            keys: vec!["PRJ-1200".to_owned()],
-        },
-        b3: EscapedDefects {
-            has_data: true,
-            count: 2,
-        },
-        b4: PrReviewLatency {
-            has_data: true,
-            median_hours: 4.0,
-            p90_hours: 12.0,
-        },
-        b5: BuildSignals { configured: true },
-    }
-}
-
-// W3.Z: minimal compile-fix; full e2e fixture rebuild deferred to W5.
-fn base_zone_c() -> ZoneCModel {
-    ZoneCModel {
-        c1: CycleTime {
-            has_data: true,
-            median_days: 3.0,
-            p90_days: 8.0,
-            delta_median: -0.5,
-            histogram: vec![1, 2, 4, 3, 2, 1, 0, 0, 0, 0],
-        },
-        c2: Throughput {
-            has_data: true,
-            current_week: 4,
-            avg_week: 3.3,
-            weekly_counts: vec![3, 4, 3, 4],
-        },
-        c3: Wip {
-            has_data: true,
-            counts: vec![("In Progress".to_owned(), 2), ("In Review".to_owned(), 1)],
-            total: 3,
-            limit: Some(5),
-        },
-        c4: AgingWip {
-            has_data: true,
-            entries: vec![AgingEntry {
-                key: "E2E-1".to_owned(),
-                status: "In Progress".to_owned(),
-                days: 2,
-                assignee: Some("Bob".to_owned()),
-            }],
-            more_count: 0,
-            stuck_threshold_days: 7,
-        },
-    }
 }
 
 pub(crate) fn fixture_json(relative: &str) -> Result<Value> {
