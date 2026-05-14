@@ -141,7 +141,8 @@ async fn run_tui() -> Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let mut app = AppState::new();
+    let config = pmflow_common::config::load_config(None)?;
+    let mut app = AppState::new_from_config(&config);
 
     // Event loop
     let res = run_app(&mut terminal, &mut app).await;
