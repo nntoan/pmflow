@@ -247,7 +247,12 @@ impl AppState {
 
     fn select_project(&mut self, idx: usize) {
         let project_count = self.dashboard.projects.len().max(1);
-        self.dashboard.active_project_idx = idx % project_count;
+        let next_idx = idx % project_count;
+        self.dashboard.active_project_idx = next_idx;
+        if let Some(name) = self.dashboard.projects.get(next_idx) {
+            self.dashboard.project_name = name.clone();
+            self.dashboard.project_current = next_idx + 1;
+        }
     }
 }
 
@@ -406,5 +411,24 @@ mod tests {
         app.update(Msg::Action(Action::NextProject));
 
         assert_eq!(app.dashboard.active_project_idx, 1);
+    }
+
+    #[test]
+    fn appstate_select_project_syncs_header_fields() {
+        let mut app = AppState::new();
+        app.dashboard.projects = vec!["PRJ".into(), "OPS".into(), "ENG".into()];
+        app.dashboard.project_name = "PRJ".into();
+        app.dashboard.project_current = 1;
+        app.dashboard.project_total = 3;
+
+        app.update(Msg::Action(Action::SelectProject(2)));
+        assert_eq!(app.dashboard.active_project_idx, 2);
+        assert_eq!(app.dashboard.project_name, "ENG");
+        assert_eq!(app.dashboard.project_current, 3);
+
+        app.update(Msg::Action(Action::NextProject));
+        assert_eq!(app.dashboard.active_project_idx, 0);
+        assert_eq!(app.dashboard.project_name, "PRJ");
+        assert_eq!(app.dashboard.project_current, 1);
     }
 }

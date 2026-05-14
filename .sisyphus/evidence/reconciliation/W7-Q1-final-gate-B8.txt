@@ -1,0 +1,49 @@
+W7.Q1 Final Gate — B8 (C1–C5 + Confluence fixture + e2e race fix)
+=================================================================
+
+Date: 2026-05-14
+HEAD pre-commit: 22c5b7c
+Working tree: B8 fixes applied (uncommitted at time of gate)
+
+Files changed:
+- crates/common/src/config.rs       (C1: secret-string serializer + 2 regression tests)
+- crates/tui/src/app.rs              (C4: select_project syncs project_name + project_current)
+- crates/e2e/src/driver.rs           (C2 owned-TestApp Driver + C3 per-source tolerance + race fix)
+- crates/e2e/fixtures/confluence/search.json  (DTO required fields exposed by C3 strictness)
+- README.md                          (C5: strip Windows quick-install)
+
+Verification gates
+------------------
+
+[1] cargo fmt --all -- --check
+    FMT_OK
+
+[2] cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy: No issues found
+
+[3] cargo test --workspace
+    cargo test: 467 passed, 2 ignored (86 suites, 52.22s)
+
+[4] cargo test -p pmflow-e2e (5x parallel rerun stability check)
+    Run 1: 15 passed (4 suites, 34.41s)
+    Run 2: 15 passed (4 suites, 25.75s)
+    Run 3: 15 passed (4 suites, 22.27s)
+    Run 4: 15 passed (4 suites, 38.80s)
+    Run 5: 15 passed (4 suites, 23.66s)
+
+Race-condition fix
+------------------
+Pre-existing flake in `e2e_manual_refresh_updates_last_sync`:
+  - `Driver::handle_msg(ManualRefresh)` previously called both
+    `drain_poller_status` (which itself syncs when `refresh_seen`) and
+    an unconditional `sync_dashboard_from_cache`.
+  - In parallel runs, the poller often Completed within the 1s sleep,
+    causing TWO sync invocations and bumping `last_sync_revision` to 2
+    (snapshot expected revision=1 → 15:00:02 UTC).
+  - Removing the unconditional sync alone broke slow runs where
+    `refresh_seen=false` (no sync at all → assert_ne failure).
+  - Final fix: `drain_poller_status` returns `bool`; outer call only
+    syncs when drain did NOT (`if !synced`). Idempotent, exactly-once,
+    deterministic across parallel/serial.
+
+Status: PASS

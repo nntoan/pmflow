@@ -1,6 +1,18 @@
 {
   "results": [
-    { "id": "9001", "type": "page", "title": "Sprint 34 Plan", "space": { "key": "PRJ" }, "version": { "number": 7 }, "body": { "view": { "value": "<p>Plan</p>" }, "storage": { "value": "<p>Plan</p>" } } }
+    {
+      "id": "9001",
+      "type": "page",
+      "title": "Sprint 34 Plan",
+      "space": { "key": "PRJ" },
+      "version": { "number": 7 },
+      "body": {
+        "view": { "value": "<p>Plan</p>", "representation": "view" },
+        "storage": { "value": "<p>Plan</p>", "representation": "storage" }
+      }
+    }
   ],
+  "start": 0,
+  "limit": 25,
   "size": 1
 }
