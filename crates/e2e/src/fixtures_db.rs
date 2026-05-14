@@ -22,7 +22,7 @@ pub async fn in_memory_pool() -> Result<SqlitePool> {
         .foreign_keys(true);
     let pool = SqlitePoolOptions::new()
         .min_connections(1)
-        .max_connections(8)
+        .max_connections(16)
         .connect_with(options)
         .await?;
     sqlx::migrate!("../cache/migrations").run(&pool).await?;
@@ -34,22 +34,6 @@ pub async fn seed_cache(pool: &SqlitePool) -> Result<()> {
         .bind("PRJ-1234").bind("Ship dashboard").bind("Done").bind("Alice").bind(5.0).bind(8.0).bind(8.0).bind("major").bind("Story").bind("2026-04-01T00:00:00Z").bind("2026-04-15T00:00:00Z").bind(Utc::now().to_rfc3339()).execute(pool).await?;
     sqlx::query("INSERT INTO alert_state (rule_id, ticket_key, status, last_fired_at, payload_hash) VALUES ('stuck_issue', 'PRJ-1238', 'active', ?1, 'fixture')")
         .bind(Utc::now().to_rfc3339()).execute(pool).await?;
-    Ok(())
-}
-
-pub(crate) async fn upsert_alert_status(
-    pool: &SqlitePool,
-    rule_id: &str,
-    ticket_key: &str,
-    status: &str,
-) -> Result<()> {
-    sqlx::query("INSERT INTO alert_state (rule_id, ticket_key, status, last_fired_at, payload_hash) VALUES (?1, ?2, ?3, ?4, 'fixture') ON CONFLICT(rule_id, ticket_key) DO UPDATE SET status = excluded.status")
-        .bind(rule_id)
-        .bind(ticket_key)
-        .bind(status)
-        .bind(Utc::now().to_rfc3339())
-        .execute(pool)
-        .await?;
     Ok(())
 }
 

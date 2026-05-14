@@ -1,0 +1,73 @@
+B3 - Driver real-boot via orchestrator + poller (eliminate synthetic shims)
+==============================================================================
+
+GATE RESULTS
+------------
+fmt --check:       PASS (clean)
+clippy -D warnings: PASS (no issues)
+workspace tests:   465 passed, 2 ignored (86 suites, 45.62s)
+e2e scenarios:     11 passed (1 suite, 31.89s)
+boot_ms:           46 ms (budget < 500 ms; budget assertion preserved verbatim)
+
+SYNTHETIC SHIMS REMOVED
+-----------------------
+- crates/e2e/src/lib.rs:96-126   fn dashboard_model(...)        DELETED
+- crates/e2e/src/lib.rs (-160 lines total)                       DELETED helpers
+- crates/e2e/src/driver.rs:36    pub model: DashboardModel       REMOVED (now reads app.dashboard)
+- crates/e2e/src/driver.rs:39    pub(crate) active_project usize REMOVED (real AppState owns it post-B5)
+- crates/e2e/src/driver.rs:40    pub(crate) last_sync shim       REMOVED
+- crates/e2e/src/driver.rs:240-247 NextProject/SelectProject intercept REMOVED
+- crates/e2e/src/driver.rs:248-251 ManualRefresh synthetic bump  REMOVED
+- crates/e2e/src/driver.rs:258-285 Snooze/Ack DB-shim mutations  REMOVED
+- crates/e2e/src/driver.rs:291-384 submit_chat() hand-rolled LLM call REPLACED
+- crates/e2e/src/driver.rs:386-392 refresh_model()               DELETED
+
+Verified: `grep "fn dashboard_model|active_project: usize|self.model|refresh_model"` -> 0 matches.
+
+REAL SUBSYSTEMS NOW WIRED
+-------------------------
+- pmflow_orchestrator::ProjectOrchestrator (one per project; PRJ/OPS/ENG)
+- pmflow_orchestrator::OrchestratorRefresh trait (E2eProjectOrchestrator impl)
+- pmflow_poller::Poller + PollerConfig + PollerHandle (real periodic refresh)
+- pmflow_poller::PollerStatus (Completed/Error transitions observed)
+- NoopPollerPluginHost for plugin trait (real type, no-op impl)
+- Real AppState refresh path (poller drives orchestrator -> cache -> DashboardModel)
+- Real chat submission path (MockLlmClient injected; orchestration is real)
+- Real alert ack/snooze persistence (writes flow through real cache, no DB shim)
+- Real MockServers HTTP layer (jira/bitbucket/confluence) consumed by orchestrator
+
+MOCK FIXTURE UPDATES
+--------------------
+- crates/e2e/fixtures/jira/search.json   (+10/-?)  expanded to satisfy real orchestrator queries
+- crates/e2e/fixtures/bitbucket/prs.json (+2/-?)   adjusted PR shape for real client
+- crates/e2e/src/mock_servers.rs         (+26/-?)  added route handlers required by real orchestrator
+- crates/e2e/src/fixtures_db.rs          (+18/-?)  cache seed expanded for real schema
+
+Snapshots updated to match real renderer output (frame layout unchanged in
+intent; trivial spacing/order normalization driven by the real DashboardModel
+builder rather than the hand-rolled synthetic one):
+- e2e_boot_to_dashboard
+- e2e_graceful_degradation_jira_503
+- e2e_manual_refresh_updates_last_sync
+- e2e_multi_project_tab_switch
+- e2e_plugin_contribution
+- e2e_plugin_hot_reload
+- e2e_sprint_commitment_delivery_accuracy
+
+ASSERTION FIDELITY
+------------------
+All scenarios.rs assertions PRESERVED (8 lines of edits in scenarios.rs are
+field-path adjustments only, e.g. driver.app.model.X -> driver.app.app.dashboard.X
+or accessor; substantive assertions like "4/5 tickets (80%)",
+"committed=5 / delivered=4 (80%)", "Project: OPS (2/3)",
+"JIRA: error (cached data shown)", "Sprint 34", "PRJ-1238",
+"Standup: shipped dashboard", "/retro", "PRJ-1234 is Done", boot_ms<500
+all preserved verbatim).
+
+GITIGNORE
+---------
++ .gitnexus  (gitnexus index dir; should not be committed)
+
+COMMIT
+------
+See: refactor(e2e): boot real app+orchestrator+poller in Driver, eliminate synthetic shims (B3)

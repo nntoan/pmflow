@@ -1,5 +1,5 @@
 {
   "values": [
-    { "id": 42, "title": "PRJ-1234 dashboard", "state": "OPEN", "author": { "display_name": "Alice" }, "source": { "branch": { "name": "feature/PRJ-1234" } }, "destination": { "branch": { "name": "main" } }, "created_on": "2026-04-10T00:00:00Z", "updated_on": "2026-04-11T00:00:00Z", "participants": [ { "role": "REVIEWER", "user": { "display_name": "Bob" }, "participated_on": "2026-04-10T04:00:00Z" } ] }
+    { "id": 42, "title": "PRJ-1234 dashboard", "state": "OPEN", "description": "Dashboard work", "author": { "display_name": "Alice", "account_id": null, "nickname": null }, "source": { "branch": { "name": "feature/PRJ-1234" }, "repository": null, "commit": null }, "destination": { "branch": { "name": "main" }, "repository": null, "commit": null }, "created_on": "2026-04-10T00:00:00Z", "updated_on": "2026-04-11T00:00:00Z", "reviewers": [], "participants": [ { "role": "REVIEWER", "user": { "display_name": "Bob", "account_id": null, "nickname": null }, "approved": true, "participated_on": "2026-04-10T04:00:00Z" } ], "links": { "self": null } }
   ]
 }

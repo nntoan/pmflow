@@ -45,11 +45,11 @@ async fn e2e_sprint_commitment_delivery_accuracy() -> Result<()> {
 async fn e2e_manual_refresh_updates_last_sync() -> Result<()> {
     let mut driver = Driver::boot(ConfigOverrides::default()).await?;
     pause();
-    let before = driver.app.model.last_sync.clone();
+    let before = driver.app.model().last_sync.clone();
     driver.press("r").await?;
     advance(Duration::from_secs(2)).await;
     driver.tick(1).await?;
-    assert_ne!(before, driver.app.model.last_sync);
+    assert_ne!(before, driver.app.model().last_sync);
     driver.snapshot("e2e_manual_refresh_updates_last_sync")?;
     driver.screenshot(evidence_path(
         "W5-E4-e2e_manual_refresh_updates_last_sync.txt",
@@ -171,9 +171,9 @@ pmflow.register_chat_command({ name = "/retro", description = "Retro summary", h
 #[tokio::test]
 async fn e2e_multi_project_tab_switch() -> Result<()> {
     let mut driver = Driver::boot(ConfigOverrides::default()).await?;
-    let before = driver.app.model.project_name.clone();
+    let before = driver.app.model().project_name.clone();
     driver.press("Tab").await?;
-    assert_ne!(before, driver.app.model.project_name);
+    assert_ne!(before, driver.app.model().project_name);
     assert!(driver.frame_dump().contains("Project: OPS (2/3)"));
     driver.snapshot("e2e_multi_project_tab_switch")?;
     driver.screenshot(evidence_path("W5-E4-e2e_multi_project_tab_switch.txt"))?;
