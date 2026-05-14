@@ -16,7 +16,7 @@ KEY           Assignee         Remaining     Status             Reopened: 3 (APP
 APP-1         Alice            8.0h          In Progress                                                        │▆▇▇█                                          │
                                                                 Escaped Defects                                 └──────────────────────────────────────────────┘
                                                                 2 escaped defects detected                      ┌C3: WIP───────────────────────────────────────┐
-                                                                                                                │Total: 3/30 | In Progress: 2, In Review: 1    │
+                                                                                                                │WIP: 3/30 | In Progress: 2, In Review: 1      │
                                                                 PR Review Latency (14d)                         │                                              │
                                                                 Median: 4.5h | p90: 12.0h                       │                                              │
                                                                                                                 └──────────────────────────────────────────────┘

@@ -39,6 +39,16 @@ dashboards:
   zones: ["main", "sidebar"]
   widgets: ["tickets", "stats"]
 
+# Flow/throughput settings for Zone C
+flow:
+  # Status names counted as work-in-progress for C3/C4.
+  # Override to match your Jira workflow, e.g. ["Doing", "Review", "QA"].
+  in_progress_statuses: ["In Progress", "Code Review", "In Test"]
+  # Set to null to hide the WIP limit comparison.
+  wip_limit: 5
+  # Aging WIP rows older than this are highlighted as stuck.
+  stuck_threshold_days: 7
+
 # Alert thresholds
 alerts:
   thresholds:

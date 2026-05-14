@@ -145,13 +145,14 @@ fn render_c3_wip(f: &mut Frame, area: Rect, model: &ZoneCModel) {
     let limit_str = c3
         .limit
         .map_or_else(String::new, |limit| format!("/{limit}"));
-    let total_style = match c3.limit {
-        Some(limit) if c3.total > limit => {
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)
-        }
-        Some(limit) if c3.total == limit => Style::default().fg(Color::Yellow),
-        Some(_) => Style::default().fg(Color::Green),
-        None => Style::default(),
+    let (total_style, total_glyph) = match c3.limit {
+        Some(limit) if c3.total > limit => (
+            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            " ▲",
+        ),
+        Some(limit) if c3.total == limit => (Style::default().fg(Color::Yellow), " ="),
+        Some(_) => (Style::default().fg(Color::Green), ""),
+        None => (Style::default(), ""),
     };
     let status_counts = c3
         .counts
@@ -160,8 +161,11 @@ fn render_c3_wip(f: &mut Frame, area: Rect, model: &ZoneCModel) {
         .collect::<Vec<_>>()
         .join(", ");
     let content = Line::from(vec![
-        Span::raw("Total: "),
-        Span::styled(format!("{}{}", c3.total, limit_str), total_style),
+        Span::raw("WIP: "),
+        Span::styled(
+            format!("{}{}{}", c3.total, limit_str, total_glyph),
+            total_style,
+        ),
         Span::raw(" | "),
         Span::raw(status_counts),
     ]);

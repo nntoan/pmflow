@@ -1,7 +1,12 @@
 use insta::assert_snapshot;
 use pmflow_tui::models::zone_c::*;
 use pmflow_tui::widgets::zone_c::render_zone_c;
-use ratatui::{backend::TestBackend, layout::Rect, Terminal};
+use ratatui::{
+    backend::TestBackend,
+    layout::Rect,
+    style::{Color, Modifier},
+    Terminal,
+};
 
 fn test_render(model: &ZoneCModel) -> String {
     let backend = TestBackend::new(80, 24);
@@ -17,6 +22,33 @@ fn test_render(model: &ZoneCModel) -> String {
     for y in 0..24 {
         for x in 0..80 {
             s.push_str(buffer.cell((x, y)).unwrap().symbol());
+        }
+        s.push('\n');
+    }
+    s
+}
+
+fn test_render_with_styles(model: &ZoneCModel) -> String {
+    let backend = TestBackend::new(80, 24);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal
+        .draw(|f| {
+            render_zone_c(f, Rect::new(0, 0, 80, 24), model);
+        })
+        .unwrap();
+
+    let mut s = String::new();
+    let buffer = terminal.backend().buffer();
+    for y in 0..24 {
+        for x in 0..80 {
+            let cell = buffer.cell((x, y)).unwrap();
+            s.push_str(cell.symbol());
+            if cell.fg != Color::Reset
+                || cell.bg != Color::Reset
+                || cell.modifier != Modifier::empty()
+            {
+                s.push_str(&format!("<{:?}>", cell.style()));
+            }
         }
         s.push('\n');
     }
@@ -142,6 +174,68 @@ fn test_zone_c_c2_trend_descending() {
     m.c2.weekly_counts = vec![15, 15, 15, 5];
     let s = test_render(&m);
     assert_snapshot!("zone_c_c2_trend_descending", s);
+}
+
+#[test]
+fn test_zone_c_c2_trend_ascending() {
+    let mut m = base_model();
+    m.c2.current_week = 8;
+    m.c2.avg_week = 2.0;
+    m.c2.weekly_counts = vec![1, 2, 3, 4, 5, 6, 7, 8];
+    let s = test_render(&m);
+    assert_snapshot!("zone_c_c2_trend_ascending", s);
+}
+
+#[test]
+fn test_zone_c_c3_wip_under_limit() {
+    let mut m = base_model();
+    m.c3 = Wip {
+        has_data: true,
+        counts: vec![("In Progress".into(), 1), ("Code Review".into(), 1)],
+        total: 2,
+        limit: Some(5),
+    };
+    let s = test_render_with_styles(&m);
+    assert_snapshot!("zone_c_c3_wip_under_limit", s);
+}
+
+#[test]
+fn test_zone_c_c3_wip_at_limit() {
+    let mut m = base_model();
+    m.c3 = Wip {
+        has_data: true,
+        counts: vec![("In Progress".into(), 2), ("Code Review".into(), 3)],
+        total: 5,
+        limit: Some(5),
+    };
+    let s = test_render_with_styles(&m);
+    assert_snapshot!("zone_c_c3_wip_at_limit", s);
+}
+
+#[test]
+fn test_zone_c_c3_wip_over_limit() {
+    let mut m = base_model();
+    m.c3 = Wip {
+        has_data: true,
+        counts: vec![("In Progress".into(), 4), ("Code Review".into(), 3)],
+        total: 7,
+        limit: Some(5),
+    };
+    let s = test_render_with_styles(&m);
+    assert_snapshot!("zone_c_c3_wip_over_limit", s);
+}
+
+#[test]
+fn test_zone_c_c4_empty_wip() {
+    let mut m = base_model();
+    m.c4 = AgingWip {
+        has_data: false,
+        entries: vec![],
+        more_count: 0,
+        stuck_threshold_days: 7,
+    };
+    let s = test_render(&m);
+    assert_snapshot!("zone_c_c4_empty_wip", s);
 }
 
 #[test]
