@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Context, Result};
 use pmflow_common::http::ReadOnlyHttpClient;
-use pmflow_common::secrets::SecretString;
+use pmflow_common::secrets::{ExposeSecret, SecretString};
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
 use tracing::{info, warn};
 use url::Url;
@@ -30,7 +30,7 @@ impl ConfluenceClient {
 
     fn auth_headers(&self) -> Result<HeaderMap> {
         let mut headers = HeaderMap::new();
-        let value = format!("Bearer {}", self.token.expose());
+        let value = format!("Bearer {}", self.token.expose_secret());
         let header_val =
             HeaderValue::from_str(&value).map_err(|e| anyhow!("invalid auth header value: {e}"))?;
         headers.insert(AUTHORIZATION, header_val);

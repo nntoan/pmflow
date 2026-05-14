@@ -14,12 +14,12 @@ use anyhow::{Context, Result};
 use figment::providers::{Format, Yaml};
 use figment::Figment;
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
-use schemars::JsonSchema;
+use schemars::{r#gen::SchemaGenerator, JsonSchema};
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use tracing::warn;
 
-use crate::secrets::SecretString;
+use crate::secrets::{ExposeSecret, SecretString};
 
 // ─── Sub-configs ─────────────────────────────────────────────────────────────
 
@@ -68,7 +68,7 @@ fn deserialize_optional_secret_string<'de, D>(
 where
     D: serde::Deserializer<'de>,
 {
-    Option::<String>::deserialize(deserializer).map(|token| token.map(SecretString::new))
+    Option::<String>::deserialize(deserializer).map(|token| token.map(SecretString::from))
 }
 
 fn serialize_optional_secret_string<S>(
@@ -78,17 +78,15 @@ fn serialize_optional_secret_string<S>(
 where
     S: serde::Serializer,
 {
-    if token.is_some() {
-        serializer.serialize_some("***")
+    if let Some(token) = token {
+        serializer.serialize_some(token.expose_secret())
     } else {
         serializer.serialize_none()
     }
 }
 
-fn optional_secret_string_schema(
-    gen: &mut schemars::gen::SchemaGenerator,
-) -> schemars::schema::Schema {
-    <Option<String> as JsonSchema>::json_schema(gen)
+fn optional_secret_string_schema(generator: &mut SchemaGenerator) -> schemars::schema::Schema {
+    <Option<String> as JsonSchema>::json_schema(generator)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
@@ -422,7 +420,7 @@ mod tests {
             jira: JiraConfig {
                 base_url: "https://example.atlassian.net".into(),
                 project_key: "OPS".into(),
-                api_token: Some(SecretString::new("super-secret-token-xyz".into())),
+                api_token: Some(SecretString::from("super-secret-token-xyz".to_string())),
                 ..Default::default()
             },
             ..Default::default()

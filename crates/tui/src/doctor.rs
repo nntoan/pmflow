@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pmflow_common::secrets::{SecretStore, Service};
+use pmflow_common::secrets::{ExposeSecret, SecretStore, Service};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckStatus {
@@ -166,12 +166,16 @@ pub fn run_doctor(
             let bb_cred = secret_store.get(&Service::Bitbucket);
 
             let jira_status = match jira_cred {
-                Ok(c) => probes.probe_jira(&cfg.jira.base_url, &c.username, c.secret().expose()),
+                Ok(c) => {
+                    probes.probe_jira(&cfg.jira.base_url, &c.username, c.secret().expose_secret())
+                }
                 Err(e) => CheckStatus::Fail(format!("no credential: {e}")),
             };
 
             let conf_status = match conf_cred {
-                Ok(c) => probes.probe_confluence(&cfg.confluence.base_url, c.secret().expose()),
+                Ok(c) => {
+                    probes.probe_confluence(&cfg.confluence.base_url, c.secret().expose_secret())
+                }
                 Err(e) => CheckStatus::Fail(format!("no credential: {e}")),
             };
 
@@ -179,7 +183,7 @@ pub fn run_doctor(
                 Ok(c) => probes.probe_bitbucket(
                     &cfg.bitbucket.base_url,
                     &c.username,
-                    c.secret().expose(),
+                    c.secret().expose_secret(),
                 ),
                 Err(e) => CheckStatus::Fail(format!("no credential: {e}")),
             };

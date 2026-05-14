@@ -5,7 +5,7 @@ use async_stream::try_stream;
 use chrono::NaiveDate;
 use futures::Stream;
 use pmflow_common::http::ReadOnlyHttpClient;
-use pmflow_common::secrets::{Credential, SecretStore, Service};
+use pmflow_common::secrets::{Credential, ExposeSecret, SecretStore, Service};
 use pmflow_domain::{Issue, Project, Sprint, SprintState};
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
 use serde::de::DeserializeOwned;
@@ -311,7 +311,7 @@ impl JiraClient {
 }
 
 fn basic_auth_value(cred: &Credential) -> String {
-    let raw = format!("{}:{}", cred.username, cred.secret().expose());
+    let raw = format!("{}:{}", cred.username, cred.secret().expose_secret());
     format!("Basic {}", base64_encode(raw.as_bytes()))
 }
 

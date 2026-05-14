@@ -50,7 +50,7 @@ async fn harness(scope: SprintScope) -> Harness {
     let conf_client = Arc::new(
         ConfluenceClient::new(
             &conf.uri(),
-            SecretString::new("token".to_string()),
+            SecretString::from("token".to_string()),
             ReadOnlyHttpClient::new(),
         )
         .expect("conf client"),

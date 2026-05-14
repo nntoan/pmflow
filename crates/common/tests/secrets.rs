@@ -1,4 +1,4 @@
-use pmflow_common::secrets::{Credential, MockSecretStore, SecretStore, Service};
+use pmflow_common::secrets::{Credential, ExposeSecret, MockSecretStore, SecretStore, Service};
 
 #[test]
 fn mock_store_round_trip_jira() {
@@ -7,7 +7,7 @@ fn mock_store_round_trip_jira() {
     store.set(&Service::Jira, cred).unwrap();
     let got = store.get(&Service::Jira).unwrap();
     assert_eq!(got.username, "alice");
-    assert_eq!(got.secret().expose(), "supersecret123");
+    assert_eq!(got.secret().expose_secret(), "supersecret123");
 }
 
 #[test]
@@ -40,7 +40,7 @@ fn debug_redaction() {
     let cred = Credential::new("alice".to_string(), "supersecret123".to_string());
     let debug_str = format!("{cred:?}");
     println!("{debug_str}");
-    assert!(debug_str.contains("<redacted>"), "debug must redact secret");
+    assert!(debug_str.contains("REDACTED"), "debug must redact secret");
     assert!(
         !debug_str.contains("supersecret123"),
         "debug must not expose secret value"
@@ -72,11 +72,11 @@ fn exists_returns_correct_bool() {
 }
 
 #[test]
-fn secret_string_display_redacts() {
+fn secret_string_debug_redacts() {
     let cred = Credential::new("user".to_string(), "supersecret123".to_string());
-    let display = format!("{}", cred.secret());
-    assert_eq!(display, "<redacted>");
-    assert!(!display.contains("supersecret123"));
+    let debug = format!("{:?}", cred.secret());
+    assert!(debug.contains("REDACTED"));
+    assert!(!debug.contains("supersecret123"));
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn keyring_roundtrip() {
         got.username
     );
     assert_eq!(got.username, "testuser");
-    assert_eq!(got.secret().expose(), "testpass_roundtrip");
+    assert_eq!(got.secret().expose_secret(), "testpass_roundtrip");
     store.delete(&svc).unwrap();
     assert!(!store.exists(&svc));
 }
