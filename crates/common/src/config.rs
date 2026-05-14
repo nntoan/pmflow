@@ -133,6 +133,28 @@ pub struct DashboardsConfig {
     pub widgets: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct FlowConfig {
+    pub in_progress_statuses: Vec<String>,
+    pub wip_limit: Option<u32>,
+    pub stuck_threshold_days: u32,
+}
+
+impl Default for FlowConfig {
+    fn default() -> Self {
+        Self {
+            in_progress_statuses: vec![
+                "In Progress".to_string(),
+                "Code Review".to_string(),
+                "In Test".to_string(),
+            ],
+            wip_limit: Some(5),
+            stuck_threshold_days: 7,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
 #[serde(default)]
 pub struct AlertsConfig {
@@ -213,6 +235,7 @@ pub struct Config {
     pub llm: LlmConfig,
     pub projects: ProjectsConfig,
     pub dashboards: DashboardsConfig,
+    pub flow: FlowConfig,
     pub alerts: AlertsConfig,
     pub notifications: NotificationsConfig,
     pub plugins: PluginsConfig,

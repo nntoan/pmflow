@@ -1,12 +1,10 @@
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use pmflow_cache::dao::issues::list_issues_by_project;
+use pmflow_common::config::FlowConfig;
 use pmflow_domain::Sprint;
 use pmflow_orchestrator::ProjectOrchestrator;
 use std::collections::HashMap;
-
-const WIP_LIMIT: u32 = 5;
-const STUCK_THRESHOLD_DAYS: u32 = 7;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CycleTime {
@@ -77,6 +75,7 @@ pub async fn build_zone_c_model(
     orch: &ProjectOrchestrator,
     _sprint: &Sprint,
     now: DateTime<Utc>,
+    flow_cfg: &FlowConfig,
 ) -> Result<ZoneCModel> {
     let pool = orch.cache().pool();
     let project_key = &orch.project().key;
@@ -100,7 +99,12 @@ pub async fn build_zone_c_model(
         let is_done = row.status.as_deref().is_some_and(|status| {
             status.eq_ignore_ascii_case("Done") || status.eq_ignore_ascii_case("Closed")
         });
-        let is_wip = row.status.as_deref().is_some_and(is_wip_status);
+        let is_wip = row.status.as_deref().is_some_and(|status| {
+            flow_cfg
+                .in_progress_statuses
+                .iter()
+                .any(|s| s.eq_ignore_ascii_case(status))
+        });
 
         if is_done {
             if let (Some(created), Some(updated)) = (row.created_at, row.updated_at) {
@@ -192,23 +196,21 @@ pub async fn build_zone_c_model(
         has_data: total > 0,
         counts,
         total,
-        limit: Some(WIP_LIMIT),
+        limit: flow_cfg.wip_limit,
     };
 
-    let c4 = AgingWip::from_entries(aging_entries, STUCK_THRESHOLD_DAYS);
+    let c4 = AgingWip::from_entries(aging_entries, flow_cfg.stuck_threshold_days);
 
     Ok(ZoneCModel { c1, c2, c3, c4 })
-}
-
-fn is_wip_status(status: &str) -> bool {
-    status.eq_ignore_ascii_case("In Progress")
-        || status.eq_ignore_ascii_case("In Review")
-        || status.eq_ignore_ascii_case("In Test")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn flow_config() -> FlowConfig {
+        FlowConfig::default()
+    }
 
     fn aging_entry(key: &str, days: u32) -> AgingEntry {
         AgingEntry {
@@ -245,7 +247,7 @@ mod tests {
                 has_data: false,
                 entries: vec![],
                 more_count: 0,
-                stuck_threshold_days: STUCK_THRESHOLD_DAYS,
+                stuck_threshold_days: flow_config().stuck_threshold_days,
             },
         };
 
@@ -263,7 +265,7 @@ mod tests {
                 aging_entry("PRJ-1", 1),
                 aging_entry("PRJ-9", 9),
             ],
-            STUCK_THRESHOLD_DAYS,
+            flow_config().stuck_threshold_days,
         );
 
         let days: Vec<u32> = result.entries.iter().map(|entry| entry.days).collect();
@@ -277,12 +279,15 @@ mod tests {
         let entries = (1..=8)
             .map(|days| aging_entry(&format!("PRJ-{days}"), days))
             .collect();
-        let result = AgingWip::from_entries(entries, STUCK_THRESHOLD_DAYS);
+        let result = AgingWip::from_entries(entries, flow_config().stuck_threshold_days);
 
         assert_eq!(result.entries.len(), 5);
         assert_eq!(result.entries[0].days, 8);
         assert_eq!(result.entries[4].days, 4);
         assert_eq!(result.more_count, 3);
-        assert_eq!(result.stuck_threshold_days, STUCK_THRESHOLD_DAYS);
+        assert_eq!(
+            result.stuck_threshold_days,
+            flow_config().stuck_threshold_days
+        );
     }
 }

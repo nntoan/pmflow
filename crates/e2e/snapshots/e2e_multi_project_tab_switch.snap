@@ -1,5 +1,5 @@
 ---
-source: crates/e2e/src/lib.rs
+source: crates/e2e/src/driver.rs
 expression: frame
 ---
 pmflow v0.1.0 │ Project: OPS (2/3) │ Sprint: Sprint 34 │ Day 7/14                                                                                                                                       
@@ -16,7 +16,7 @@ KEY              Assignee              Remaining        Status                  
 PRJ-1238         Eve                   14.0h            In Progress                                                                         │▆█▆█                                                      │
                                                                                 Escaped Defects                                             └──────────────────────────────────────────────────────────┘
                                                                                 2 escaped defects detected                                  ┌C3: WIP───────────────────────────────────────────────────┐
-                                                                                                                                            │Total: 3/5 | In Progress: 2, In Review: 1                 │
+                                                                                                                                            │WIP: 3/5 | In Progress: 2, In Review: 1                   │
                                                                                 PR Review Latency (14d)                                     │                                                          │
                                                                                 Median: 4.0h | p90: 12.0h                                   │                                                          │
                                                                                                                                             └──────────────────────────────────────────────────────────┘
