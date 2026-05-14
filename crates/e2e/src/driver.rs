@@ -105,7 +105,7 @@ impl TestApp {
             .then(|| "JIRA: error (cached data shown)".to_owned());
 
         let orchestrators = build_orchestrators(&config, &secrets, Arc::clone(&cache))?;
-        refresh_all_orchestrators(&orchestrators).await;
+        refresh_all_orchestrators(&orchestrators).await?;
         app.dashboard =
             build_dashboard_model(&config, &orchestrators, 0, 0, footer_error.as_deref()).await?;
 
@@ -181,21 +181,17 @@ impl Drop for TestApp {
     }
 }
 
-pub struct Driver<'a> {
-    pub app: &'a mut TestApp,
+pub struct Driver {
+    pub app: TestApp,
 }
 
-impl Driver<'static> {
+impl Driver {
     pub async fn boot(config: ConfigOverrides) -> Result<Self> {
-        let app = Box::new(TestApp::boot(config).await?);
-        Ok(Self {
-            app: Box::leak(app),
-        })
+        let app = TestApp::boot(config).await?;
+        Ok(Self { app })
     }
-}
 
-impl<'a> Driver<'a> {
-    pub fn new(app: &'a mut TestApp) -> Self {
+    pub fn new(app: TestApp) -> Self {
         Self { app }
     }
 
@@ -310,8 +306,10 @@ impl<'a> Driver<'a> {
                 };
                 self.app.poller.manual_trigger_tx.send(refresh).await?;
                 tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-                self.drain_poller_status().await?;
-                self.app.sync_dashboard_from_cache().await?;
+                let synced = self.drain_poller_status().await?;
+                if !synced {
+                    self.app.sync_dashboard_from_cache().await?;
+                }
             }
             Msg::Action(Action::ChatInput(ch)) => {
                 self.app.app.chat_state.input.insert_char(ch);
@@ -457,7 +455,7 @@ impl<'a> Driver<'a> {
         Ok(())
     }
 
-    async fn drain_poller_status(&mut self) -> Result<()> {
+    async fn drain_poller_status(&mut self) -> Result<bool> {
         let mut refresh_seen = false;
         for _ in 0..20 {
             loop {
@@ -479,7 +477,7 @@ impl<'a> Driver<'a> {
         if refresh_seen {
             self.app.sync_dashboard_from_cache().await?;
         }
-        Ok(())
+        Ok(refresh_seen)
     }
 }
 
@@ -602,16 +600,40 @@ fn build_orchestrators(
         .collect()
 }
 
-async fn refresh_all_orchestrators(orchestrators: &[Arc<E2eProjectOrchestrator>]) {
+/// Refresh all orchestrators during e2e boot.
+///
+/// Network-bound refresh calls (`refresh_sprints`, `refresh_issues_for_active_sprint`,
+/// `refresh_worklogs_since_last`, `refresh_pull_requests`, `refresh_confluence_pages`)
+/// are tolerated: failures are logged with the source name + project key + error,
+/// then execution continues. This honors pmflow's graceful-degradation contract
+/// (a single upstream API outage must not abort dashboard boot — the UI shows a
+/// footer banner like "JIRA: error (cached data shown)" instead).
+///
+/// DB-write seed calls (`seed_project_sprint`, `seed_project_issues`) keep `?` —
+/// these are local SQLite writes that must succeed for fixture integrity; their
+/// failure indicates a real test setup bug, not an upstream outage.
+async fn refresh_all_orchestrators(orchestrators: &[Arc<E2eProjectOrchestrator>]) -> Result<()> {
     for orchestrator in orchestrators {
-        let _ = orchestrator.refresh_sprints().await;
-        let _ = seed_project_sprint(orchestrator.inner()).await;
-        let _ = orchestrator.refresh_issues_for_active_sprint().await;
-        let _ = seed_project_issues(orchestrator.inner()).await;
-        let _ = orchestrator.refresh_worklogs_since_last().await;
-        let _ = orchestrator.refresh_pull_requests().await;
-        let _ = orchestrator.refresh_confluence_pages().await;
+        let project = orchestrator.project_key().to_owned();
+        if let Err(err) = orchestrator.refresh_sprints().await {
+            eprintln!("[e2e] refresh_sprints[{project}] tolerated error: {err:#}");
+        }
+        seed_project_sprint(orchestrator.inner()).await?;
+        if let Err(err) = orchestrator.refresh_issues_for_active_sprint().await {
+            eprintln!("[e2e] refresh_issues_for_active_sprint[{project}] tolerated error: {err:#}");
+        }
+        seed_project_issues(orchestrator.inner()).await?;
+        if let Err(err) = orchestrator.refresh_worklogs_since_last().await {
+            eprintln!("[e2e] refresh_worklogs_since_last[{project}] tolerated error: {err:#}");
+        }
+        if let Err(err) = orchestrator.refresh_pull_requests().await {
+            eprintln!("[e2e] refresh_pull_requests[{project}] tolerated error: {err:#}");
+        }
+        if let Err(err) = orchestrator.refresh_confluence_pages().await {
+            eprintln!("[e2e] refresh_confluence_pages[{project}] tolerated error: {err:#}");
+        }
     }
+    Ok(())
 }
 
 async fn seed_project_issues(

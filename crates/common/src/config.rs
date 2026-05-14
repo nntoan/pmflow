@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use tracing::warn;
 
-use crate::secrets::{ExposeSecret, SecretString};
+use crate::secrets::SecretString;
 
 // ─── Sub-configs ─────────────────────────────────────────────────────────────
 
@@ -78,8 +78,13 @@ fn serialize_optional_secret_string<S>(
 where
     S: serde::Serializer,
 {
-    if let Some(token) = token {
-        serializer.serialize_some(token.expose_secret())
+    // Always redact when serializing Config. Plaintext tokens MUST stay inside
+    // the SecretString and only leave it via `expose_secret()` at the API
+    // boundary (HTTP client auth headers, keyring stores). Serializing the raw
+    // value here would leak credentials through any `serde_json::to_string` /
+    // `serde_yaml::to_string` of `Config` (e.g. `pmflow config dump`).
+    if token.is_some() {
+        serializer.serialize_some("***")
     } else {
         serializer.serialize_none()
     }
@@ -453,6 +458,39 @@ mod tests {
 
         assert!(!dbg.contains("super-secret-token-xyz"));
         assert!(dbg.contains("<redacted>") || dbg.contains("Some"));
+    }
+
+    #[test]
+    fn config_serialization_redacts_api_token() {
+        let cfg = Config {
+            jira: JiraConfig {
+                base_url: "https://example.atlassian.net".into(),
+                project_key: "OPS".into(),
+                api_token: Some(SecretString::from("super-secret-token-xyz".to_string())),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let json = serde_json::to_string(&cfg).expect("serialize Config to JSON");
+        assert!(
+            !json.contains("super-secret-token-xyz"),
+            "JSON serialization leaked plaintext api_token: {json}"
+        );
+        assert!(
+            json.contains("\"***\""),
+            "JSON serialization should mask api_token with \"***\": {json}"
+        );
+
+        let yaml = serde_yaml::to_string(&cfg).expect("serialize Config to YAML");
+        assert!(
+            !yaml.contains("super-secret-token-xyz"),
+            "YAML serialization leaked plaintext api_token: {yaml}"
+        );
+        assert!(
+            yaml.contains("***"),
+            "YAML serialization should mask api_token with ***: {yaml}"
+        );
     }
 }
 
