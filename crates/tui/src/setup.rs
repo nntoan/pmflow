@@ -183,7 +183,8 @@ impl std::fmt::Display for LlmProvider {
 pub struct LocalConfig {
     pub jira: JiraLocalConfig,
     pub confluence: ConfluenceLocalConfig,
-    pub bitbucket: BitbucketLocalConfig,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bitbucket: Option<BitbucketLocalConfig>,
     pub llm: LlmLocalConfig,
     pub tempo: TempoLocalConfig,
 }
@@ -224,6 +225,7 @@ pub struct WizardInput {
     pub jira_password: String,
     pub confluence_base_url: String,
     pub confluence_token: String,
+    pub configure_bitbucket: bool,
     pub bitbucket_base_url: String,
     pub bitbucket_workspace: String,
     pub bitbucket_username: String,
@@ -312,37 +314,46 @@ pub fn run_wizard(
         )
         .context("storing Confluence credential")?;
 
-    let bb_url = validate_url(&input.bitbucket_base_url)?;
+    let bitbucket = if input.configure_bitbucket {
+        let bb_url = validate_url(&input.bitbucket_base_url)?;
 
-    match probes.probe_bitbucket(
-        &bb_url,
-        &input.bitbucket_username,
-        &input.bitbucket_app_password,
-    ) {
-        ProbeResult::Ok => {}
-        ProbeResult::Unreachable(reason) => {
-            return Err(WizardError::BitbucketUnreachable {
-                url: bb_url.clone(),
-                reason,
-            });
+        match probes.probe_bitbucket(
+            &bb_url,
+            &input.bitbucket_username,
+            &input.bitbucket_app_password,
+        ) {
+            ProbeResult::Ok => {}
+            ProbeResult::Unreachable(reason) => {
+                return Err(WizardError::BitbucketUnreachable {
+                    url: bb_url.clone(),
+                    reason,
+                });
+            }
+            ProbeResult::AuthFailed => {
+                return Err(WizardError::BitbucketUnreachable {
+                    url: bb_url.clone(),
+                    reason: "authentication failed".to_string(),
+                });
+            }
         }
-        ProbeResult::AuthFailed => {
-            return Err(WizardError::BitbucketUnreachable {
-                url: bb_url.clone(),
-                reason: "authentication failed".to_string(),
-            });
-        }
-    }
 
-    secret_store
-        .set(
-            &Service::Bitbucket,
-            Credential::new(
-                input.bitbucket_username.clone(),
-                input.bitbucket_app_password.clone(),
-            ),
-        )
-        .context("storing BitBucket credential")?;
+        secret_store
+            .set(
+                &Service::Bitbucket,
+                Credential::new(
+                    input.bitbucket_username.clone(),
+                    input.bitbucket_app_password.clone(),
+                ),
+            )
+            .context("storing BitBucket credential")?;
+
+        Some(BitbucketLocalConfig {
+            base_url: bb_url,
+            workspace: input.bitbucket_workspace.clone(),
+        })
+    } else {
+        None
+    };
 
     let tempo_available = matches!(
         probes.probe_tempo(&jira_url, &input.jira_username, &input.jira_password),
@@ -352,10 +363,7 @@ pub fn run_wizard(
     let local_cfg = LocalConfig {
         jira: JiraLocalConfig { base_url: jira_url },
         confluence: ConfluenceLocalConfig { base_url: conf_url },
-        bitbucket: BitbucketLocalConfig {
-            base_url: bb_url,
-            workspace: input.bitbucket_workspace.clone(),
-        },
+        bitbucket,
         llm: LlmLocalConfig {
             provider: input.llm_provider.to_string(),
             base_url: input.llm_base_url.clone(),
@@ -454,45 +462,81 @@ pub fn run_setup_interactive(home_dir: PathBuf) -> Result<()> {
         }
     }
 
-    let bitbucket_base_url: String = loop {
-        let raw: String = Input::with_theme(&theme)
-            .with_prompt("BitBucket base URL (e.g. https://api.bitbucket.org)")
-            .interact_text()?;
-        match validate_url(&raw) {
-            Ok(u) => break u,
-            Err(e) => eprintln!("  ✗ {e}"),
+    println!(
+        "Note: the setup wizard rewrites local.yaml and YAML comments are not preserved."
+    );
+    let configure_bitbucket = Select::with_theme(&theme)
+        .with_prompt("Configure BitBucket now?")
+        .items(&["Yes", "Skip — add later"])
+        .default(0)
+        .interact()?
+        == 0;
+
+    let (
+        configure_bitbucket,
+        bitbucket_base_url,
+        bitbucket_workspace,
+        bitbucket_username,
+        bitbucket_app_password,
+    ) = if configure_bitbucket {
+        loop {
+            let bitbucket_base_url: String = loop {
+                let raw: String = Input::with_theme(&theme)
+                    .with_prompt("BitBucket base URL (e.g. https://api.bitbucket.org)")
+                    .interact_text()?;
+                match validate_url(&raw) {
+                    Ok(u) => break u,
+                    Err(e) => eprintln!("  ✗ {e}"),
+                }
+            };
+
+            let bitbucket_workspace: String = Input::with_theme(&theme)
+                .with_prompt("BitBucket workspace slug")
+                .interact_text()?;
+
+            let bitbucket_username: String = Input::with_theme(&theme)
+                .with_prompt("BitBucket username")
+                .interact_text()?;
+
+            let bitbucket_app_password = rpassword::prompt_password("BitBucket App Password: ")
+                .context("reading BB app password")?;
+
+            println!("  → Testing BitBucket connection…");
+            match probes.probe_bitbucket(
+                &bitbucket_base_url,
+                &bitbucket_username,
+                &bitbucket_app_password,
+            ) {
+                ProbeResult::Ok => {
+                    println!("  ✓ BitBucket reachable");
+                    break (
+                        true,
+                        bitbucket_base_url,
+                        bitbucket_workspace,
+                        bitbucket_username,
+                        bitbucket_app_password,
+                    );
+                }
+                ProbeResult::AuthFailed => eprintln!("  ✗ BitBucket authentication failed"),
+                ProbeResult::Unreachable(r) => {
+                    eprintln!("  ✗ Could not reach BitBucket at {bitbucket_base_url}: {r}");
+                }
+            }
+
+            match Select::with_theme(&theme)
+                .with_prompt("BitBucket probe failed. What now?")
+                .items(&["Skip", "Retry", "Abort"])
+                .default(0)
+                .interact()?
+            {
+                0 => break (false, String::new(), String::new(), String::new(), String::new()),
+                1 => continue,
+                _ => return Err(anyhow::anyhow!("BitBucket setup aborted")),
+            }
         }
+    } else {
+        (false, String::new(), String::new(), String::new(), String::new())
     };
-
-    let bitbucket_workspace: String = Input::with_theme(&theme)
-        .with_prompt("BitBucket workspace slug")
-        .interact_text()?;
-
-    let bitbucket_username: String = Input::with_theme(&theme)
-        .with_prompt("BitBucket username")
-        .interact_text()?;
-
-    let bitbucket_app_password = rpassword::prompt_password("BitBucket App Password: ")
-        .context("reading BB app password")?;
-
-    println!("  → Testing BitBucket connection…");
-    match probes.probe_bitbucket(
-        &bitbucket_base_url,
-        &bitbucket_username,
-        &bitbucket_app_password,
-    ) {
-        ProbeResult::Ok => println!("  ✓ BitBucket reachable"),
-        ProbeResult::AuthFailed => {
-            eprintln!("  ✗ BitBucket authentication failed");
-            return Err(anyhow::anyhow!("BitBucket authentication failed"));
-        }
-        ProbeResult::Unreachable(r) => {
-            eprintln!("  ✗ Could not reach BitBucket at {bitbucket_base_url}: {r}");
-            return Err(anyhow::anyhow!(
-                "Could not reach BitBucket at {bitbucket_base_url}"
-            ));
-        }
-    }
 
     let providers = &["Ollama", "OpenAI", "Anthropic"];
     let provider_idx = Select::with_theme(&theme)
@@ -544,6 +588,7 @@ pub fn run_setup_interactive(home_dir: PathBuf) -> Result<()> {
         jira_password,
         confluence_base_url,
         confluence_token,
+        configure_bitbucket,
         bitbucket_base_url,
         bitbucket_workspace,
         bitbucket_username,

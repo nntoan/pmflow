@@ -234,7 +234,8 @@ impl Default for LoggingConfig {
 #[serde(default)]
 pub struct Config {
     pub jira: JiraConfig,
-    pub bitbucket: BitbucketConfig,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bitbucket: Option<BitbucketConfig>,
     pub confluence: ConfluenceConfig,
     pub tempo: TempoConfig,
     pub llm: LlmConfig,

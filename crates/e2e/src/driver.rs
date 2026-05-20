@@ -11,7 +11,7 @@ use pmflow_bitbucket_client::BitbucketClient;
 use pmflow_cache::Cache;
 use pmflow_chat::router::{NoopToolDispatcher, StaticContextAssembler};
 use pmflow_chat::{ChatRouter, CommandRegistry, ContextDepth, SqliteHistory};
-use pmflow_common::config::Config;
+use pmflow_common::config::{BitbucketConfig, Config};
 use pmflow_common::secrets::{Credential, ExposeSecret, MockSecretStore, SecretStore, Service};
 use pmflow_confluence_client::ConfluenceClient;
 use pmflow_domain::{Project, ProjectKey, Sprint, SprintState};
@@ -69,8 +69,10 @@ impl TestApp {
 
         let mut config = Config::default();
         config.jira.base_url = servers.jira.uri();
-        config.bitbucket.base_url = servers.bitbucket.uri();
-        config.bitbucket.workspace = "e2e".to_owned();
+        config.bitbucket = Some(BitbucketConfig {
+            base_url: servers.bitbucket.uri(),
+            workspace: "e2e".to_owned(),
+        });
         config.confluence.base_url = servers.confluence.uri();
         config.confluence.space_key = "PRJ".to_owned();
         config.projects.include = vec!["PRJ".to_owned(), "OPS".to_owned(), "ENG".to_owned()];
@@ -566,12 +568,18 @@ fn build_orchestrators(
     let confluence_cred = secrets.get(&Service::Confluence)?;
     let jira = Arc::new(JiraClient::new(config.jira.base_url.parse()?, jira_cred));
     let bitbucket = match bitbucket_probe {
-        BitbucketProbe::Some => Some(Arc::new(BitbucketClient::new_with_base_url(
-            pmflow_common::http::ReadOnlyHttpClient::new(),
-            config.bitbucket.workspace.clone(),
-            secrets.get(&Service::Bitbucket)?,
-            config.bitbucket.base_url.clone(),
-        ))),
+        BitbucketProbe::Some => config
+            .bitbucket
+            .as_ref()
+            .map(|bitbucket| -> Result<Arc<BitbucketClient>> {
+                Ok(Arc::new(BitbucketClient::new_with_base_url(
+                    pmflow_common::http::ReadOnlyHttpClient::new(),
+                    bitbucket.workspace.clone(),
+                    secrets.get(&Service::Bitbucket)?,
+                    bitbucket.base_url.clone(),
+                )))
+            })
+            .transpose()?,
         BitbucketProbe::None => None,
     };
     let confluence = Arc::new(ConfluenceClient::new(
