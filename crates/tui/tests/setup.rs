@@ -61,6 +61,7 @@ fn make_input() -> WizardInput {
         jira_password: "pmpass".to_string(),
         confluence_base_url: "http://localhost:8081".to_string(),
         confluence_token: "conftoken".to_string(),
+        configure_bitbucket: true,
         bitbucket_base_url: "http://localhost:8082".to_string(),
         bitbucket_workspace: "myworkspace".to_string(),
         bitbucket_username: "bbuser".to_string(),

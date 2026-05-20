@@ -173,13 +173,14 @@ pub fn run_doctor(
                 Err(e) => CheckStatus::Fail(format!("no credential: {e}")),
             };
 
-            let bb_status = match bb_cred {
-                Ok(c) => probes.probe_bitbucket(
-                    &cfg.bitbucket.base_url,
+            let bb_status = match (&cfg.bitbucket, bb_cred) {
+                (Some(bitbucket), Ok(c)) => probes.probe_bitbucket(
+                    &bitbucket.base_url,
                     &c.username,
                     c.secret().expose_secret(),
                 ),
-                Err(e) => CheckStatus::Fail(format!("no credential: {e}")),
+                (None, _) => CheckStatus::Ok,
+                (_, Err(e)) => CheckStatus::Fail(format!("no credential: {e}")),
             };
 
             (jira_status, conf_status, bb_status)

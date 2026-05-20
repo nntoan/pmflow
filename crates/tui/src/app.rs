@@ -12,6 +12,7 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
+use tracing::info;
 
 /// Possible views in the application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +92,10 @@ impl AppState {
     }
 
     pub fn new_from_config(config: &pmflow_common::config::Config) -> Self {
+        if config.bitbucket.is_none() {
+            info!("Bitbucket integration disabled (no config block present)");
+        }
+
         Self {
             dashboard: DashboardModel::from_config(config),
             ..Self::new()
