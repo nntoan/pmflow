@@ -25,7 +25,7 @@ use pmflow_jira_client::dto::{JiraIssueDto, TempoWorklogDto, WorklogDto};
 use pmflow_jira_client::{compute_committed_at_start, Board, JiraClient, JiraError};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tracing::warn;
+use tracing::{debug, warn};
 
 const ISSUE_FIELDS_BASE: &[&str] = &[
     "summary",
@@ -106,7 +106,7 @@ pub enum OrchestratorError {
 pub struct ProjectOrchestrator {
     project: Project,
     jira: Arc<JiraClient>,
-    bb: Arc<BitbucketClient>,
+    bb: Option<Arc<BitbucketClient>>,
     conf: Arc<ConfluenceClient>,
     cache: Arc<Cache>,
     board_id: i64,
@@ -129,7 +129,7 @@ impl ProjectOrchestrator {
     pub fn new(
         project: Project,
         jira: Arc<JiraClient>,
-        bb: Arc<BitbucketClient>,
+        bb: Option<Arc<BitbucketClient>>,
         conf: Arc<ConfluenceClient>,
         cache: Arc<Cache>,
         board_id: i64,
@@ -152,7 +152,7 @@ impl ProjectOrchestrator {
     pub async fn from_config(
         project: Project,
         jira: Arc<JiraClient>,
-        bb: Arc<BitbucketClient>,
+        bb: Option<Arc<BitbucketClient>>,
         conf: Arc<ConfluenceClient>,
         cache: Arc<Cache>,
         board_id: Option<i64>,
@@ -209,10 +209,24 @@ impl ProjectOrchestrator {
         &self,
     ) -> (
         &Arc<JiraClient>,
-        &Arc<BitbucketClient>,
+        Option<&Arc<BitbucketClient>>,
         &Arc<ConfluenceClient>,
     ) {
-        (&self.jira, &self.bb, &self.conf)
+        (&self.jira, self.bb.as_ref(), &self.conf)
+    }
+
+    pub fn bb_or_skip(&self, op: &str) -> Option<Arc<BitbucketClient>> {
+        match self.bb.clone() {
+            Some(bb) => Some(bb),
+            None => {
+                debug!(project = %self.project.key.as_str(), operation = op, "Bitbucket not configured; skipping operation");
+                None
+            }
+        }
+    }
+
+    pub fn has_bitbucket(&self) -> bool {
+        self.bb.is_some()
     }
 
     pub fn with_jira_base_url(base_url: url::Url, cred: Credential) -> JiraClient {
@@ -353,10 +367,13 @@ impl ProjectOrchestrator {
     }
 
     pub async fn refresh_pull_requests(&self, repos: &[String]) -> Result<usize> {
+        let Some(bb) = self.bb_or_skip("refresh_pull_requests") else {
+            return Ok(0);
+        };
         let regex = Arc::new(default_ticket_regex());
         let results = stream::iter(repos.iter().cloned())
             .map(|repo| {
-                let bb = Arc::clone(&self.bb);
+                let bb = Arc::clone(&bb);
                 let cache = Arc::clone(&self.cache);
                 let regex = Arc::clone(&regex);
                 async move {
@@ -630,6 +647,9 @@ pub trait OrchestratorRefresh: Send + Sync {
     async fn refresh_sprints(&self) -> Result<Vec<Sprint>>;
     async fn refresh_issues_for_active_sprint(&self) -> Result<usize>;
     async fn refresh_worklogs(&self, since: NaiveDate) -> Result<usize>;
+    fn has_bitbucket(&self) -> bool {
+        true
+    }
     async fn refresh_pull_requests(&self, repos: &[String]) -> Result<usize>;
     async fn refresh_confluence_pages(&self, cql: &str) -> Result<usize>;
 }
@@ -646,6 +666,10 @@ impl OrchestratorRefresh for ProjectOrchestrator {
 
     async fn refresh_worklogs(&self, since: NaiveDate) -> Result<usize> {
         ProjectOrchestrator::refresh_worklogs(self, since).await
+    }
+
+    fn has_bitbucket(&self) -> bool {
+        ProjectOrchestrator::has_bitbucket(self)
     }
 
     async fn refresh_pull_requests(&self, repos: &[String]) -> Result<usize> {

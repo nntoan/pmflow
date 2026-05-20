@@ -58,7 +58,7 @@ async fn harness(scope: SprintScope) -> Harness {
     let orchestrator = ProjectOrchestrator::new(
         project,
         jira_client,
-        bb_client,
+        Some(bb_client),
         conf_client,
         Arc::clone(&cache),
         7,
@@ -421,10 +421,13 @@ async fn multi_board() {
         .mount(&h.jira)
         .await;
     let (jira, bb, conf) = h.orchestrator.clients();
+    let Some(bb) = bb else {
+        panic!("bitbucket client")
+    };
     let err = ProjectOrchestrator::from_config(
         project(),
         Arc::clone(jira),
-        Arc::clone(bb),
+        Some(Arc::clone(bb)),
         Arc::clone(conf),
         Arc::clone(&h.cache),
         None,

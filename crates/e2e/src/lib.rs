@@ -29,6 +29,14 @@ pub(crate) const SESSION_ID: &str = "e2e";
 pub struct ConfigOverrides {
     pub plugin_dir: Option<PathBuf>,
     pub jira_503: bool,
+    pub bitbucket_probe: BitbucketProbe,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum BitbucketProbe {
+    None,
+    #[default]
+    Some,
 }
 
 impl ConfigOverrides {
@@ -36,6 +44,7 @@ impl ConfigOverrides {
         Self {
             plugin_dir: Some(path.into()),
             jira_503: false,
+            bitbucket_probe: BitbucketProbe::Some,
         }
     }
 
@@ -43,6 +52,23 @@ impl ConfigOverrides {
         Self {
             plugin_dir: None,
             jira_503: true,
+            bitbucket_probe: BitbucketProbe::Some,
+        }
+    }
+
+    pub fn jira_only() -> Self {
+        Self {
+            plugin_dir: None,
+            jira_503: false,
+            bitbucket_probe: BitbucketProbe::None,
+        }
+    }
+
+    pub fn jira_plus_bitbucket() -> Self {
+        Self {
+            plugin_dir: None,
+            jira_503: false,
+            bitbucket_probe: BitbucketProbe::Some,
         }
     }
 }
