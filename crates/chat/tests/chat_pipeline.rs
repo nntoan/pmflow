@@ -326,7 +326,7 @@ fn orchestrator(cache: Cache) -> (Arc<Cache>, ProjectOrchestrator) {
     let orch = ProjectOrchestrator::new(
         project,
         jira,
-        bb,
+        Some(bb),
         conf,
         Arc::clone(&cache),
         1,

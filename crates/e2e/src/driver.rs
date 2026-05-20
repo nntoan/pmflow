@@ -36,8 +36,8 @@ use sqlx::SqlitePool;
 use tokio::sync::broadcast;
 
 use crate::{
-    chat_msg, dump_backend, fixed_time, fixture_alert, key_event, ConfigOverrides, MockLlmClient,
-    MockServers, HEIGHT, SESSION_ID, WIDTH,
+    chat_msg, dump_backend, fixed_time, fixture_alert, key_event, BitbucketProbe, ConfigOverrides,
+    MockLlmClient, MockServers, HEIGHT, SESSION_ID, WIDTH,
 };
 
 pub struct TestApp {
@@ -104,7 +104,12 @@ impl TestApp {
             .jira_503
             .then(|| "JIRA: error (cached data shown)".to_owned());
 
-        let orchestrators = build_orchestrators(&config, &secrets, Arc::clone(&cache))?;
+        let orchestrators = build_orchestrators(
+            &config,
+            &secrets,
+            Arc::clone(&cache),
+            config_overrides.bitbucket_probe,
+        )?;
         refresh_all_orchestrators(&orchestrators).await?;
         app.dashboard =
             build_dashboard_model(&config, &orchestrators, 0, 0, footer_error.as_deref()).await?;
@@ -538,6 +543,10 @@ impl pmflow_poller::OrchestratorRefresh for E2eProjectOrchestrator {
         Ok(self.inner.refresh_worklogs(since).await?)
     }
 
+    fn has_bitbucket(&self) -> bool {
+        self.inner.has_bitbucket()
+    }
+
     async fn refresh_pull_requests(&self) -> anyhow::Result<usize> {
         Ok(self.inner.refresh_pull_requests(&self.repos).await?)
     }
@@ -551,17 +560,20 @@ fn build_orchestrators(
     config: &Config,
     secrets: &dyn SecretStore,
     cache: Arc<Cache>,
+    bitbucket_probe: BitbucketProbe,
 ) -> Result<Vec<Arc<E2eProjectOrchestrator>>> {
     let jira_cred = secrets.get(&Service::Jira)?;
-    let bitbucket_cred = secrets.get(&Service::Bitbucket)?;
     let confluence_cred = secrets.get(&Service::Confluence)?;
     let jira = Arc::new(JiraClient::new(config.jira.base_url.parse()?, jira_cred));
-    let bitbucket = Arc::new(BitbucketClient::new_with_base_url(
-        pmflow_common::http::ReadOnlyHttpClient::new(),
-        config.bitbucket.workspace.clone(),
-        bitbucket_cred,
-        config.bitbucket.base_url.clone(),
-    ));
+    let bitbucket = match bitbucket_probe {
+        BitbucketProbe::Some => Some(Arc::new(BitbucketClient::new_with_base_url(
+            pmflow_common::http::ReadOnlyHttpClient::new(),
+            config.bitbucket.workspace.clone(),
+            secrets.get(&Service::Bitbucket)?,
+            config.bitbucket.base_url.clone(),
+        ))),
+        BitbucketProbe::None => None,
+    };
     let confluence = Arc::new(ConfluenceClient::new(
         &config.confluence.base_url,
         confluence_cred.secret().expose_secret().to_owned().into(),
@@ -584,7 +596,7 @@ fn build_orchestrators(
             let inner = pmflow_orchestrator::ProjectOrchestrator::new(
                 project,
                 Arc::clone(&jira),
-                Arc::clone(&bitbucket),
+                bitbucket.clone(),
                 Arc::clone(&confluence),
                 Arc::clone(&cache),
                 board_id,
@@ -799,7 +811,7 @@ async fn build_dashboard_model(
         .find(|orchestrator| orchestrator.project_key() == model.project_name)
     {
         let sprint = active_sprint(orchestrator.inner()).await?;
-        let now = Utc::now();
+        let now = fixed_time() + Duration::days(13);
         model.sprint_name = sprint.name.clone();
         model.zone_a = Some(build_zone_a_model(orchestrator.inner(), &sprint, now).await?);
         if let Some(zone_a) = model.zone_a.as_mut() {

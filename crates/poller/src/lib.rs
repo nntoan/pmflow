@@ -385,7 +385,11 @@ async fn refresh_project(orchestrator: Arc<dyn OrchestratorRefresh>) -> anyhow::
     let mut total = 0usize;
     total = total.saturating_add(orchestrator.refresh_issues_for_active_sprint().await?);
     total = total.saturating_add(orchestrator.refresh_worklogs_since_last().await?);
-    total = total.saturating_add(orchestrator.refresh_pull_requests().await?);
+    if orchestrator.has_bitbucket() {
+        total = total.saturating_add(orchestrator.refresh_pull_requests().await?);
+    } else {
+        debug!(project_key = orchestrator.project_key(), "Bitbucket not configured; skipping pull request refresh");
+    }
     total = total.saturating_add(orchestrator.refresh_confluence_pages().await?);
     Ok(total)
 }

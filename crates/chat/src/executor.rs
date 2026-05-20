@@ -36,7 +36,7 @@ pub async fn execute(
         Intent::SprintHealth => sprint_health(plan, orch, cache).await,
         Intent::AssigneeWorkload => assignee_workload(plan, orch, cache).await,
         Intent::BugReport => bug_report(plan, orch, cache).await,
-        Intent::PrReview => pr_review(plan, cache).await,
+        Intent::PrReview => pr_review(plan, orch, cache).await,
         Intent::ConfluenceSearch => confluence_search(plan, cache).await,
         Intent::AlertHistory => alert_history(plan, cache).await,
         Intent::Help => Ok(help_result()),
@@ -161,7 +161,18 @@ async fn bug_report(
     Ok(ExecutionResult::with_rows(rows))
 }
 
-async fn pr_review(plan: &QueryPlan, cache: &Cache) -> Result<ExecutionResult> {
+async fn pr_review(
+    plan: &QueryPlan,
+    orch: &ProjectOrchestrator,
+    cache: &Cache,
+) -> Result<ExecutionResult> {
+    if !orch.has_bitbucket() {
+        return Ok(ExecutionResult::with_rows(vec![map([(
+            "message",
+            json!("Bitbucket not configured"),
+        )])]));
+    }
+
     if let Some(ticket_key) = ticket_key(plan) {
         let links = prs::list_pr_links_by_ticket(cache.pool(), &ticket_key).await?;
         let mut rows = Vec::new();
