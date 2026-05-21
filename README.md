@@ -9,6 +9,7 @@ pmflow is a terminal-based project management dashboard and automation tool desi
 - **AI-Powered Chat**: Natural language interface to query your project data using LLMs.
 - **Plugin System**: Extendable via Lua for custom alert rules, widgets, and commands.
 - **Secure by Design**: Read-only access to APIs, OS keyring integration, and sandboxed plugins.
+- **Optional Bitbucket**: Bitbucket integration is optional. Use `pmflow setup bitbucket` to add it at any time.
 
 ## Installation
 
