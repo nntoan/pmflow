@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use pmflow_common::secrets::{Credential, SecretStore, Service};
+use pmflow_common::secrets::{Credential, ExposeSecret, SecretString, SecretStore, Service};
 
 use crate::sync_probe::block_on_isolated;
 
@@ -393,6 +393,187 @@ pub fn run_wizard(
     }
 
     Ok(local_cfg)
+}
+
+// ─── Wave 4: `pmflow setup bitbucket [--clear]` ──────────────────────────────
+
+pub struct BitbucketSetupInput {
+    pub base_url: String,
+    pub workspace: String,
+    pub username: String,
+    // SecretString prevents accidental leakage via Debug/Display; expose only at
+    // the probe HTTP-auth boundary and when constructing the keyring Credential.
+    pub app_password: SecretString,
+}
+
+pub enum BitbucketSetupAction {
+    Add(BitbucketSetupInput),
+    Clear,
+}
+
+/// Pure orchestration for `pmflow setup bitbucket [--clear]`.
+///
+/// Add: probe → on Ok store keyring → merge `bitbucket:` block into existing
+/// `local.yaml` preserving all other top-level keys.
+/// Clear: remove `bitbucket:` block from `local.yaml` (idempotent) and delete
+/// the keyring entry if present.
+pub fn run_setup_bitbucket(
+    home_dir: PathBuf,
+    action: BitbucketSetupAction,
+    probes: &dyn WizardProbes,
+    secret_store: Arc<dyn SecretStore>,
+) -> Result<()> {
+    let local_yaml_path = home_dir
+        .join(".config")
+        .join("pmflow")
+        .join("local.yaml");
+
+    match action {
+        BitbucketSetupAction::Add(input) => {
+            let bb_url = validate_url(&input.base_url)
+                .map_err(|e| anyhow::anyhow!("invalid bitbucket base_url: {e}"))?;
+
+            match probes.probe_bitbucket(&bb_url, &input.username, input.app_password.expose_secret()) {
+                ProbeResult::Ok => {}
+                ProbeResult::AuthFailed => {
+                    return Err(anyhow::anyhow!(
+                        "BitBucket authentication failed at {bb_url}"
+                    ));
+                }
+                ProbeResult::Unreachable(reason) => {
+                    return Err(anyhow::anyhow!(
+                        "BitBucket unreachable at {bb_url}: {reason}"
+                    ));
+                }
+            }
+
+            secret_store
+                .set(
+                    &Service::Bitbucket,
+                    Credential::new(
+                        input.username.clone(),
+                        input.app_password.expose_secret().to_string(),
+                    ),
+                )
+                .context("storing BitBucket credential")?;
+
+            merge_bitbucket_into_yaml(&local_yaml_path, Some((&bb_url, &input.workspace)))?;
+        }
+        BitbucketSetupAction::Clear => {
+            // Best-effort keyring delete: missing entry is not an error.
+            let _ = secret_store.delete(&Service::Bitbucket);
+            merge_bitbucket_into_yaml(&local_yaml_path, None)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Merge or remove the `bitbucket:` block in `local.yaml` without touching
+/// other top-level sections. `Some(...)` writes/overwrites; `None` removes.
+fn merge_bitbucket_into_yaml(
+    path: &std::path::Path,
+    bb: Option<(&str, &str)>,
+) -> Result<()> {
+    use serde_yaml::{Mapping, Value};
+
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("creating config dir {}", parent.display()))?;
+    }
+
+    let mut root: Value = if path.exists() {
+        let raw = std::fs::read_to_string(path)
+            .with_context(|| format!("reading {}", path.display()))?;
+        if raw.trim().is_empty() {
+            Value::Mapping(Mapping::new())
+        } else {
+            serde_yaml::from_str(&raw).with_context(|| format!("parsing {}", path.display()))?
+        }
+    } else {
+        Value::Mapping(Mapping::new())
+    };
+
+    let map = root
+        .as_mapping_mut()
+        .ok_or_else(|| anyhow::anyhow!("local.yaml root is not a mapping"))?;
+    let key = Value::String("bitbucket".to_string());
+
+    match bb {
+        Some((base_url, workspace)) => {
+            let mut block = Mapping::new();
+            block.insert(
+                Value::String("base_url".to_string()),
+                Value::String(base_url.to_string()),
+            );
+            block.insert(
+                Value::String("workspace".to_string()),
+                Value::String(workspace.to_string()),
+            );
+            map.insert(key, Value::Mapping(block));
+        }
+        None => {
+            map.remove(&key);
+        }
+    }
+
+    let out = serde_yaml::to_string(&root).context("serializing local.yaml")?;
+    std::fs::write(path, out).with_context(|| format!("writing {}", path.display()))?;
+    Ok(())
+}
+
+pub fn run_setup_bitbucket_interactive(home_dir: PathBuf, clear: bool) -> Result<()> {
+    use dialoguer::{theme::ColorfulTheme, Input};
+
+    let store: Arc<dyn SecretStore> = Arc::new(pmflow_common::secrets::KeyringStore::new());
+
+    if clear {
+        println!("Clearing BitBucket configuration…");
+        run_setup_bitbucket(home_dir, BitbucketSetupAction::Clear, &RealProbes, store)?;
+        println!("✓ BitBucket configuration cleared.");
+        return Ok(());
+    }
+
+    let theme = ColorfulTheme::default();
+    println!("pmflow — add BitBucket to existing configuration");
+
+    let base_url: String = loop {
+        let raw: String = Input::with_theme(&theme)
+            .with_prompt("BitBucket base URL (e.g. https://api.bitbucket.org)")
+            .interact_text()?;
+        match validate_url(&raw) {
+            Ok(u) => break u,
+            Err(e) => eprintln!("  ✗ {e}"),
+        }
+    };
+
+    let workspace: String = Input::with_theme(&theme)
+        .with_prompt("BitBucket workspace slug")
+        .interact_text()?;
+
+    let username: String = Input::with_theme(&theme)
+        .with_prompt("BitBucket username")
+        .interact_text()?;
+
+    let app_password = rpassword::prompt_password("BitBucket App Password: ")
+        .context("reading BB app password")?;
+
+    println!("  → Testing BitBucket connection…");
+
+    run_setup_bitbucket(
+        home_dir,
+        BitbucketSetupAction::Add(BitbucketSetupInput {
+            base_url,
+            workspace,
+            username,
+            app_password: SecretString::from(app_password),
+        }),
+        &RealProbes,
+        store,
+    )?;
+
+    println!("✓ BitBucket configured.");
+    Ok(())
 }
 
 pub fn run_setup_interactive(home_dir: PathBuf) -> Result<()> {
