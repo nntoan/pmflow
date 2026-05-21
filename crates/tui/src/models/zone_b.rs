@@ -35,6 +35,7 @@ pub struct EscapedDefects {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PrReviewLatency {
+    pub configured: bool,
     pub has_data: bool,
     pub median_hours: f64,
     pub p90_hours: f64,
@@ -166,8 +167,16 @@ pub async fn build_zone_b_model(
         count: 0,
     };
 
-    let b4 = if latencies.is_empty() {
+    let b4 = if !orch.has_bitbucket() {
         PrReviewLatency {
+            configured: false,
+            has_data: false,
+            median_hours: 0.0,
+            p90_hours: 0.0,
+        }
+    } else if latencies.is_empty() {
+        PrReviewLatency {
+            configured: true,
             has_data: false,
             median_hours: 0.0,
             p90_hours: 0.0,
@@ -184,6 +193,7 @@ pub async fn build_zone_b_model(
         let p90 = latencies[p90_idx.min(latencies.len().saturating_sub(1))];
 
         PrReviewLatency {
+            configured: true,
             has_data: true,
             median_hours: median,
             p90_hours: p90,

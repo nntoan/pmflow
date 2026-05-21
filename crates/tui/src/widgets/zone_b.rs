@@ -122,6 +122,15 @@ fn render_b3_escaped(f: &mut Frame, area: Rect, model: &ZoneBModel) {
 fn render_b4_pr_latency(f: &mut Frame, area: Rect, model: &ZoneBModel) {
     let block = Block::default().title("PR Review Latency (14d)");
 
+    if !model.b4.configured {
+        let text = "Bitbucket not configured. Run `pmflow setup bitbucket`.";
+        let p = Paragraph::new(text)
+            .block(block)
+            .alignment(ratatui::layout::Alignment::Center);
+        f.render_widget(p, area);
+        return;
+    }
+
     let text = if !model.b4.has_data {
         "No data".to_string()
     } else {
