@@ -17,10 +17,24 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
-    Setup,
+    Setup(SetupArgs),
     Doctor,
     Config(ConfigArgs),
     Fields(FieldsArgs),
+}
+
+#[derive(Debug, clap::Args)]
+pub struct SetupArgs {
+    #[command(subcommand)]
+    pub target: Option<SetupTarget>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SetupTarget {
+    Bitbucket {
+        #[arg(long)]
+        clear: bool,
+    },
 }
 
 #[derive(Debug, clap::Args)]

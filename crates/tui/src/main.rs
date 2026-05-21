@@ -2,7 +2,7 @@ mod cli;
 
 use anyhow::Result;
 use clap::Parser;
-use cli::{Cli, Commands, FieldsCommands};
+use cli::{Cli, Commands, FieldsCommands, SetupTarget};
 use crossterm::{
     event::{self, DisableMouseCapture, EnableMouseCapture},
     execute,
@@ -24,14 +24,21 @@ async fn main() -> Result<()> {
 
     match cli.command {
         None => run_tui().await,
-        Some(Commands::Setup) => {
+        Some(Commands::Setup(args)) => {
             let home = home_dir()?;
-            setup::run_setup_interactive(home.clone())?;
-            let all_ok = doctor::run_doctor_interactive(home)?;
-            if !all_ok {
-                std::process::exit(1);
+            match args.target {
+                None => {
+                    setup::run_setup_interactive(home.clone())?;
+                    let all_ok = doctor::run_doctor_interactive(home)?;
+                    if !all_ok {
+                        std::process::exit(1);
+                    }
+                    Ok(())
+                }
+                Some(SetupTarget::Bitbucket { clear }) => {
+                    setup::run_setup_bitbucket_interactive(home, clear)
+                }
             }
-            Ok(())
         }
         Some(Commands::Doctor) => {
             let home = home_dir()?;
