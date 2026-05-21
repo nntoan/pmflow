@@ -23,7 +23,7 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        None => run_tui().await,
+        None => run_tui(cli.config).await,
         Some(Commands::Setup(args)) => {
             let home = home_dir()?;
             match args.target {
@@ -50,8 +50,8 @@ async fn main() -> Result<()> {
         }
         Some(Commands::Config(args)) => cli::config::handle_config_cmd(args.command),
         Some(Commands::Fields(args)) => {
-            let cfg = pmflow_common::config::load_config(args.config.clone())?;
-            run_fields_cmd(args.command, &cfg, args.config).await
+            let cfg = pmflow_common::config::load_config(cli.config.clone())?;
+            run_fields_cmd(args.command, &cfg, cli.config).await
         }
     }
 }
@@ -132,7 +132,7 @@ fn load_custom_field_overrides(
     Ok(overrides)
 }
 
-async fn run_tui() -> Result<()> {
+async fn run_tui(config_path: Option<std::path::PathBuf>) -> Result<()> {
     // Panic hook (CRITICAL — preserves terminal)
     let original_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -148,7 +148,7 @@ async fn run_tui() -> Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let config = pmflow_common::config::load_config(None)?;
+    let config = pmflow_common::config::load_config(config_path)?;
     let mut app = AppState::new_from_config(&config);
 
     // Event loop

@@ -11,6 +11,9 @@ use std::path::PathBuf;
     about = "pmflow — project management workflow tool"
 )]
 pub struct Cli {
+    #[arg(long, value_name = "FILE", global = true)]
+    pub config: Option<PathBuf>,
+
     #[command(subcommand)]
     pub command: Option<Commands>,
 }
@@ -45,9 +48,6 @@ pub struct ConfigArgs {
 
 #[derive(Debug, clap::Args)]
 pub struct FieldsArgs {
-    #[arg(long, value_name = "FILE")]
-    pub config: Option<PathBuf>,
-
     #[command(subcommand)]
     pub command: FieldsCommands,
 }
