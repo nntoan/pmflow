@@ -12,6 +12,7 @@ use crate::sync_probe::block_on_isolated;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckStatus {
     Ok,
+    Warn,
     Fail(String),
 }
 
@@ -25,6 +26,25 @@ impl CheckStatus {
 pub struct CheckResult {
     pub name: &'static str,
     pub status: CheckStatus,
+    pub message: Option<String>,
+}
+
+impl CheckResult {
+    fn new(name: &'static str, status: CheckStatus) -> Self {
+        Self {
+            name,
+            status,
+            message: None,
+        }
+    }
+
+    fn with_message(name: &'static str, status: CheckStatus, message: impl Into<String>) -> Self {
+        Self {
+            name,
+            status,
+            message: Some(message.into()),
+        }
+    }
 }
 
 pub trait DoctorProbes: Send + Sync {
@@ -108,6 +128,9 @@ pub fn run_doctor(
     let mut results = Vec::with_capacity(7);
 
     let local_yaml_path = home_dir.join(".config").join("pmflow").join("local.yaml");
+    let loaded_config = std::fs::read_to_string(&local_yaml_path)
+        .ok()
+        .and_then(|content| pmflow_common::config::load_config_from_str(&content).ok());
     let config_parse_status = if local_yaml_path.exists() {
         match std::fs::read_to_string(&local_yaml_path) {
             Ok(content) => match pmflow_common::config::load_config_from_str(&content) {
@@ -119,37 +142,36 @@ pub fn run_doctor(
     } else {
         CheckStatus::Fail("local.yaml not found".to_string())
     };
-    results.push(CheckResult {
-        name: "config parses",
-        status: config_parse_status,
-    });
+    results.push(CheckResult::new("config parses", config_parse_status));
 
-    results.push(CheckResult {
-        name: "keyring jira",
-        status: if secret_store.exists(&Service::Jira) {
+    results.push(CheckResult::new(
+        "keyring jira",
+        if secret_store.exists(&Service::Jira) {
             CheckStatus::Ok
         } else {
             CheckStatus::Fail("no keyring entry for pmflow.jira".to_string())
         },
-    });
+    ));
 
-    results.push(CheckResult {
-        name: "keyring confluence",
-        status: if secret_store.exists(&Service::Confluence) {
+    results.push(CheckResult::new(
+        "keyring confluence",
+        if secret_store.exists(&Service::Confluence) {
             CheckStatus::Ok
         } else {
             CheckStatus::Fail("no keyring entry for pmflow.confluence".to_string())
         },
-    });
+    ));
 
-    results.push(CheckResult {
-        name: "keyring bitbucket",
-        status: if secret_store.exists(&Service::Bitbucket) {
-            CheckStatus::Ok
-        } else {
-            CheckStatus::Fail("no keyring entry for pmflow.bitbucket".to_string())
-        },
-    });
+    let bitbucket_config_present = loaded_config
+        .as_ref()
+        .and_then(|config| config.bitbucket.as_ref())
+        .is_some();
+    let bitbucket_creds_present = secret_store.exists(&Service::Bitbucket);
+
+    results.push(bitbucket_keyring_result(
+        bitbucket_config_present,
+        bitbucket_creds_present,
+    ));
 
     let (jira_reach, conf_reach, bb_reach) = if let Ok(content) =
         std::fs::read_to_string(&local_yaml_path)
@@ -173,15 +195,7 @@ pub fn run_doctor(
                 Err(e) => CheckStatus::Fail(format!("no credential: {e}")),
             };
 
-            let bb_status = match (&cfg.bitbucket, bb_cred) {
-                (Some(bitbucket), Ok(c)) => probes.probe_bitbucket(
-                    &bitbucket.base_url,
-                    &c.username,
-                    c.secret().expose_secret(),
-                ),
-                (None, _) => CheckStatus::Ok,
-                (_, Err(e)) => CheckStatus::Fail(format!("no credential: {e}")),
-            };
+            let bb_status = bitbucket_reachable_status(&cfg.bitbucket, bb_cred.ok(), probes);
 
             (jira_status, conf_status, bb_status)
         } else {
@@ -189,7 +203,7 @@ pub fn run_doctor(
             (
                 CheckStatus::Fail(msg.clone()),
                 CheckStatus::Fail(msg.clone()),
-                CheckStatus::Fail(msg),
+                CheckResult::new("BitBucket reachable", CheckStatus::Fail(msg)),
             )
         }
     } else {
@@ -197,35 +211,110 @@ pub fn run_doctor(
         (
             CheckStatus::Fail(msg.clone()),
             CheckStatus::Fail(msg.clone()),
-            CheckStatus::Fail(msg),
+            CheckResult::new("BitBucket reachable", CheckStatus::Fail(msg)),
         )
     };
 
-    results.push(CheckResult {
-        name: "JIRA reachable",
-        status: jira_reach,
-    });
-    results.push(CheckResult {
-        name: "Confluence reachable",
-        status: conf_reach,
-    });
-    results.push(CheckResult {
-        name: "BitBucket reachable",
-        status: bb_reach,
-    });
+    results.push(CheckResult::new("JIRA reachable", jira_reach));
+    results.push(CheckResult::new("Confluence reachable", conf_reach));
+    results.push(bb_reach);
 
     results
+}
+
+fn bitbucket_keyring_result(config_present: bool, creds_present: bool) -> CheckResult {
+    match (config_present, creds_present) {
+        (false, false) => CheckResult::with_message(
+            "keyring bitbucket",
+            CheckStatus::Ok,
+            "Bitbucket integration disabled — no config section. Run `pmflow setup bitbucket` to enable.",
+        ),
+        (false, true) => CheckResult::with_message(
+            "keyring bitbucket",
+            CheckStatus::Warn,
+            "Bitbucket credentials found in keyring but no config section. Remove via `pmflow setup bitbucket --clear` or add config.",
+        ),
+        (true, false) => CheckResult::with_message(
+            "keyring bitbucket",
+            CheckStatus::Fail(
+                "Bitbucket configured but credentials missing from keyring. Run `pmflow setup bitbucket`.".to_string(),
+            ),
+            "Bitbucket configured but credentials missing from keyring. Run `pmflow setup bitbucket`.",
+        ),
+        (true, true) => CheckResult::new("keyring bitbucket", CheckStatus::Ok),
+    }
+}
+
+fn bitbucket_reachable_status(
+    bitbucket: &Option<pmflow_common::config::BitbucketConfig>,
+    credential: Option<pmflow_common::secrets::Credential>,
+    probes: &dyn DoctorProbes,
+) -> CheckResult {
+    match (bitbucket, credential) {
+        (None, None) => CheckResult::with_message(
+            "BitBucket reachable",
+            CheckStatus::Ok,
+            "Bitbucket integration disabled — no config section. Run `pmflow setup bitbucket` to enable.",
+        ),
+        (None, Some(_)) => CheckResult::with_message(
+            "BitBucket reachable",
+            CheckStatus::Warn,
+            "Bitbucket credentials found in keyring but no config section. Remove via `pmflow setup bitbucket --clear` or add config.",
+        ),
+        (Some(_), None) => CheckResult::with_message(
+            "BitBucket reachable",
+            CheckStatus::Fail(
+                "Bitbucket configured but credentials missing from keyring. Run `pmflow setup bitbucket`.".to_string(),
+            ),
+            "Bitbucket configured but credentials missing from keyring. Run `pmflow setup bitbucket`.",
+        ),
+        (Some(bitbucket), Some(credential)) => {
+            match probes.probe_bitbucket(
+                &bitbucket.base_url,
+                &credential.username,
+                credential.secret().expose_secret(),
+            ) {
+                CheckStatus::Ok => CheckResult::with_message(
+                    "BitBucket reachable",
+                    CheckStatus::Ok,
+                    "Bitbucket reachable (probe OK).",
+                ),
+                CheckStatus::Warn => CheckResult::with_message(
+                    "BitBucket reachable",
+                    CheckStatus::Warn,
+                    "Bitbucket configured but probe returned a warning. Check network/credentials.",
+                ),
+                CheckStatus::Fail(reason) => {
+                    let message = format!(
+                        "Bitbucket configured but probe failed: {reason}. Check network/credentials."
+                    );
+                    CheckResult::with_message(
+                        "BitBucket reachable",
+                        CheckStatus::Fail(message.clone()),
+                        message,
+                    )
+                }
+            }
+        }
+    }
 }
 
 pub fn print_doctor_table(results: &[CheckResult]) {
     println!("{:<25} Status", "Check");
     println!("{}", "─".repeat(45));
     for r in results {
-        let (icon, detail) = match &r.status {
+        let (icon, status_detail) = match &r.status {
             CheckStatus::Ok => ("✓ OK  ".to_string(), String::new()),
+            CheckStatus::Warn => ("⚠ WARN".to_string(), String::new()),
             CheckStatus::Fail(msg) => ("✗ FAIL".to_string(), format!(" — {msg}")),
         };
-        println!("{:<25} {}{}", r.name, icon, detail);
+        let message_detail = r
+            .message
+            .as_ref()
+            .filter(|message| !status_detail.contains(message.as_str()))
+            .map(|message| format!(" — {message}"))
+            .unwrap_or_default();
+        println!("{:<25} {}{}{}", r.name, icon, status_detail, message_detail);
     }
 }
 

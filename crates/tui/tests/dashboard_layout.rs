@@ -88,6 +88,7 @@ fn base_zone_b() -> ZoneBModel {
             count: 2,
         },
         b4: PrReviewLatency {
+            configured: true,
             has_data: true,
             median_hours: 4.5,
             p90_hours: 12.0,

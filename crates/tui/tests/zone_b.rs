@@ -48,6 +48,7 @@ fn base_model() -> ZoneBModel {
             count: 1,
         },
         b4: PrReviewLatency {
+            configured: true,
             has_data: true,
             median_hours: 4.5,
             p90_hours: 12.0,
@@ -98,6 +99,7 @@ fn zone_b_b3_insufficient() {
 #[test]
 fn zone_b_b4_no_data() {
     let mut model = base_model();
+    model.b4.configured = true;
     model.b4.has_data = false;
     model.b4.median_hours = 0.0;
     model.b4.p90_hours = 0.0;
