@@ -53,8 +53,16 @@ impl fmt::Debug for Credential {
 pub trait SecretStore: Send + Sync {
     fn get(&self, service: &Service) -> Result<Credential>;
     fn set(&self, service: &Service, cred: Credential) -> Result<()>;
-    fn delete(&self, service: &Service) -> Result<()>;
+    fn delete(&self, service: &Service) -> Result<(), SecretStoreError>;
     fn exists(&self, service: &Service) -> bool;
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum SecretStoreError {
+    #[error("secret not found")]
+    NotFound,
+    #[error("secret store backend error: {0}")]
+    Backend(#[from] anyhow::Error),
 }
 
 pub struct KeyringStore;
@@ -106,13 +114,15 @@ impl SecretStore for KeyringStore {
             .map_err(|e| anyhow!("keyring set failed: {e}"))
     }
 
-    fn delete(&self, service: &Service) -> Result<()> {
+    fn delete(&self, service: &Service) -> Result<(), SecretStoreError> {
         let keyring_name = service.keyring_name();
         let entry = keyring::Entry::new(&keyring_name, "pmflow")
-            .map_err(|e| anyhow!("keyring entry error: {e}"))?;
-        entry
-            .delete_credential()
-            .map_err(|e| anyhow!("keyring delete failed: {e}"))
+            .map_err(|e| SecretStoreError::Backend(anyhow!("keyring entry error: {e}")))?;
+        match entry.delete_credential() {
+            Ok(()) => Ok(()),
+            Err(keyring::Error::NoEntry) => Err(SecretStoreError::NotFound),
+            Err(e) => Err(SecretStoreError::Backend(anyhow!("keyring delete failed: {e}"))),
+        }
     }
 
     fn exists(&self, service: &Service) -> bool {
@@ -163,12 +173,12 @@ impl SecretStore for MockSecretStore {
         Ok(())
     }
 
-    fn delete(&self, service: &Service) -> Result<()> {
+    fn delete(&self, service: &Service) -> Result<(), SecretStoreError> {
         let mut store = self.store.lock().expect("lock poisoned");
-        store
-            .remove(&service.keyring_name())
-            .ok_or_else(|| anyhow!("no credential to delete for {}", service.keyring_name()))?;
-        Ok(())
+        match store.remove(&service.keyring_name()) {
+            Some(_) => Ok(()),
+            None => Err(SecretStoreError::NotFound),
+        }
     }
 
     fn exists(&self, service: &Service) -> bool {

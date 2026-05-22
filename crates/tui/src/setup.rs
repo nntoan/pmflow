@@ -9,7 +9,9 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use pmflow_common::secrets::{Credential, ExposeSecret, SecretString, SecretStore, Service};
+use pmflow_common::secrets::{
+    Credential, ExposeSecret, SecretStore, SecretStoreError, SecretString, Service,
+};
 
 use crate::sync_probe::block_on_isolated;
 
@@ -470,8 +472,12 @@ pub fn run_setup_bitbucket(
             merge_bitbucket_into_yaml(&local_yaml_path, Some((&bb_url, &input.workspace)))?;
         }
         BitbucketSetupAction::Clear => {
-            // Best-effort keyring delete: missing entry is not an error.
-            let _ = secret_store.delete(&Service::Bitbucket);
+            match secret_store.delete(&Service::Bitbucket) {
+                Ok(()) | Err(SecretStoreError::NotFound) => {}
+                Err(e) => {
+                    return Err(anyhow::anyhow!("failed to clear Bitbucket credential: {e}"));
+                }
+            }
             merge_bitbucket_into_yaml(&local_yaml_path, None)?;
         }
     }
