@@ -253,9 +253,19 @@ pub enum WizardError {
 }
 
 pub fn validate_url(raw: &str) -> Result<String, WizardError> {
-    Url::parse(raw)
-        .map(|u| u.to_string())
-        .map_err(|e| WizardError::InvalidUrl(format!("'{}' is not a valid URL: {}", raw, e)))
+    let input = raw.trim();
+    let parsed = Url::parse(input).map_err(|_| WizardError::InvalidUrl(raw.to_string()))?;
+    if parsed.scheme() != "https" {
+        return Err(WizardError::InvalidUrl(format!(
+            "{raw}: only https:// URLs are accepted"
+        )));
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(WizardError::InvalidUrl(format!(
+            "{raw}: credentials must not be embedded in the URL"
+        )));
+    }
+    Ok(parsed.to_string())
 }
 
 pub fn run_wizard(
@@ -467,6 +477,36 @@ pub fn run_setup_bitbucket(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_url;
+
+    #[test]
+    fn validate_url_rejects_http() {
+        let err = validate_url("http://example.com").expect_err("http must be rejected");
+
+        assert!(err.to_string().contains("only https:// URLs are accepted"));
+    }
+
+    #[test]
+    fn validate_url_rejects_userinfo() {
+        let err = validate_url("https://user:pass@example.com").expect_err("userinfo must be rejected");
+
+        assert!(
+            err.to_string()
+                .contains("credentials must not be embedded in the URL")
+        );
+    }
+
+    #[test]
+    fn validate_url_accepts_https() {
+        assert_eq!(
+            validate_url("https://example.com/path").expect("https URL should be valid"),
+            "https://example.com/path"
+        );
+    }
 }
 
 /// Merge or remove the `bitbucket:` block in `local.yaml` without touching
