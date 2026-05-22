@@ -485,36 +485,6 @@ pub fn run_setup_bitbucket(
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::validate_url;
-
-    #[test]
-    fn validate_url_rejects_http() {
-        let err = validate_url("http://example.com").expect_err("http must be rejected");
-
-        assert!(err.to_string().contains("only https:// URLs are accepted"));
-    }
-
-    #[test]
-    fn validate_url_rejects_userinfo() {
-        let err = validate_url("https://user:pass@example.com").expect_err("userinfo must be rejected");
-
-        assert!(
-            err.to_string()
-                .contains("credentials must not be embedded in the URL")
-        );
-    }
-
-    #[test]
-    fn validate_url_accepts_https() {
-        assert_eq!(
-            validate_url("https://example.com/path").expect("https URL should be valid"),
-            "https://example.com/path"
-        );
-    }
-}
-
 /// Merge or remove the `bitbucket:` block in `local.yaml` without touching
 /// other top-level sections. `Some(...)` writes/overwrites; `None` removes.
 fn merge_bitbucket_into_yaml(
@@ -841,4 +811,34 @@ pub fn run_setup_interactive(home_dir: PathBuf) -> Result<()> {
     println!();
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_url;
+
+    #[test]
+    fn validate_url_rejects_http() {
+        let err = validate_url("http://example.com").expect_err("http must be rejected");
+
+        assert!(err.to_string().contains("only https:// URLs are accepted"));
+    }
+
+    #[test]
+    fn validate_url_rejects_userinfo() {
+        let err = validate_url("https://user:pass@example.com").expect_err("userinfo must be rejected");
+
+        assert!(
+            err.to_string()
+                .contains("credentials must not be embedded in the URL")
+        );
+    }
+
+    #[test]
+    fn validate_url_accepts_https() {
+        assert_eq!(
+            validate_url("https://example.com/path").expect("https URL should be valid"),
+            "https://example.com/path"
+        );
+    }
 }
