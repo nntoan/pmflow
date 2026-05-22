@@ -44,7 +44,7 @@ jobs:
             --output-format=json > dist-manifest.json
           echo "manifest=$(cat dist-manifest.json)" >> "$GITHUB_OUTPUT"
       - name: Upload dist-manifest.json
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: artifacts-dist-manifest
           path: dist-manifest.json
@@ -100,7 +100,7 @@ jobs:
             --artifacts=local \
             --target=${{ matrix.target }} > dist-manifest.json
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: artifacts-${{ matrix.display_name }}
           path: |
