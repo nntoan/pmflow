@@ -41,7 +41,7 @@ pmflow-cache = { version = "0.1.0", path = "../cache" }
 pmflow-orchestrator = { version = "0.1.0", path = "../orchestrator" }
 schemars = { workspace = true }
 chrono.workspace = true
-whoami = "1.0.0"
+whoami = "2.1.2"
 open = "5.3.4"
 ratatui-textarea = { workspace = true }
 tui-input = "0.9"
