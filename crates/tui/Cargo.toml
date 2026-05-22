@@ -58,6 +58,6 @@ insta = { workspace = true }
 predicates = { workspace = true }
 tokio = { workspace = true }
 ratatui-textarea = { workspace = true }
-tui-scrollview = "0.2"
+tui-scrollview = "0.6"
 pmflow-chat = { version = "0.1.0", path = "../chat" }
 tracing-subscriber = { workspace = true }
