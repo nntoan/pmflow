@@ -47,7 +47,7 @@ ratatui-textarea = { workspace = true }
 tui-input = "0.9"
 pmflow-alerts = { version = "0.1.0", path = "../alerts" }
 notify = { workspace = true }
-notify-debouncer-mini = "0.4"
+notify-debouncer-mini = "0.7"
 md-tui = { workspace = true }
 
 [dev-dependencies]
