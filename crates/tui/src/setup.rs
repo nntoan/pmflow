@@ -384,12 +384,12 @@ pub fn run_wizard(
         .with_context(|| format!("writing {}", local_yaml_path.display()))?;
 
     if let Some(api_key) = &input.llm_api_key {
-        let llm_service_name = format!("pmflow.llm.{}", input.llm_provider);
-        let entry = keyring::Entry::new(&llm_service_name, "pmflow")
-            .context("creating keyring entry for LLM")?;
-        entry
-            .set_password(api_key)
-            .context("storing LLM API key in keyring")?;
+        secret_store
+            .set(
+                &Service::Llm(input.llm_provider.to_string()),
+                Credential::new("api_key".to_string(), api_key.clone()),
+            )
+            .map_err(|e| WizardError::Other(anyhow::anyhow!("failed to persist LLM api key: {e}")))?;
     }
 
     Ok(local_cfg)
