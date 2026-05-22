@@ -1,4 +1,6 @@
-use pmflow_common::secrets::{Credential, ExposeSecret, MockSecretStore, SecretStore, Service};
+use pmflow_common::secrets::{
+    Credential, ExposeSecret, MockSecretStore, SecretStore, SecretStoreError, Service,
+};
 
 #[test]
 fn mock_store_round_trip_jira() {
@@ -97,8 +99,10 @@ fn keyring_roundtrip() {
     let store = KeyringStore::new();
     let svc = Service::Llm(format!("smoketest-{}", std::process::id()));
     // PID suffix prevents collisions when multiple test processes run concurrently.
-    // Best-effort pre-clean in case a prior failed run left an entry.
-    let _ = store.delete(&svc);
+    match store.delete(&svc) {
+        Ok(()) | Err(SecretStoreError::NotFound) => {}
+        Err(e) => panic!("pre-clean keyring entry failed: {e}"),
+    }
 
     let cred = Credential::new("testuser".to_string(), "testpass_roundtrip".to_string());
     store.set(&svc, cred).unwrap();
