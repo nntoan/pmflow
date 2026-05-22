@@ -73,7 +73,7 @@ regex = "1.11"
 htmd = "0.5.4"
 tiktoken-rs = "~0.6"
 sha2 = "~0.10"
-ratatui-textarea = "0.8"
+ratatui-textarea = "0.9"
 md-tui = { version = "0.10", default-features = false }
 
 [profile.release]
