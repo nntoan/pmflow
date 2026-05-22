@@ -103,6 +103,7 @@ impl ReadOnlyHttpClient {
 
         let redacted = redact_auth_headers(&headers);
         let log_url = redact_url(url);
+        let redacted_url = log_url.as_str();
         debug!(method = "GET", url = %log_url, ?redacted, "sending request");
 
         let start = std::time::Instant::now();
@@ -112,7 +113,7 @@ impl ReadOnlyHttpClient {
             .headers(headers)
             .send()
             .await
-            .with_context(|| format!("GET {url}"))?;
+            .with_context(|| format!("GET {redacted_url}"))?;
 
         let status = resp.status().as_u16();
         let latency_ms = start.elapsed().as_millis();
@@ -127,13 +128,14 @@ impl ReadOnlyHttpClient {
         headers: HeaderMap,
     ) -> Result<T> {
         let resp = self.get(url, headers).await?;
+        let redacted_url = redact_url(url);
         let status = resp.status();
         if !status.is_success() {
-            return Err(anyhow!("GET {url} returned {status}"));
+            return Err(anyhow!("GET {redacted_url} returned {status}"));
         }
         resp.json::<T>()
             .await
-            .with_context(|| format!("deserializing response from {url}"))
+            .with_context(|| format!("deserializing response from {redacted_url}"))
     }
 
     pub async fn get_with_query(
@@ -150,6 +152,7 @@ impl ReadOnlyHttpClient {
 
         let redacted = redact_auth_headers(&headers);
         let log_url = redact_url(url);
+        let redacted_url = log_url.as_str();
         debug!(method = "GET", url = %log_url, ?redacted, "sending request with query");
 
         let start = std::time::Instant::now();
@@ -160,7 +163,7 @@ impl ReadOnlyHttpClient {
             .query(query)
             .send()
             .await
-            .with_context(|| format!("GET {url}"))?;
+            .with_context(|| format!("GET {redacted_url}"))?;
 
         let status = resp.status().as_u16();
         let latency_ms = start.elapsed().as_millis();
@@ -198,6 +201,7 @@ impl WebhookHttpClient {
     ) -> Result<T> {
         let redacted = redact_auth_headers(&headers);
         let log_url = redact_url(url);
+        let redacted_url = log_url.as_str();
         debug!(method = "POST", url = %log_url, ?redacted, "sending webhook request");
 
         let body_bytes = serde_json::to_vec(body).context("serializing POST body")?;
@@ -209,15 +213,15 @@ impl WebhookHttpClient {
             .body(body_bytes)
             .send()
             .await
-            .with_context(|| format!("POST {url}"))?;
+            .with_context(|| format!("POST {redacted_url}"))?;
 
         let status = resp.status();
         if !status.is_success() {
-            return Err(anyhow!("POST {url} returned {status}"));
+            return Err(anyhow!("POST {redacted_url} returned {status}"));
         }
         resp.json::<T>()
             .await
-            .with_context(|| format!("deserializing POST response from {url}"))
+            .with_context(|| format!("deserializing POST response from {redacted_url}"))
     }
 }
 
@@ -234,10 +238,10 @@ mod tests {
     #[test]
     fn redact_url_strips_userinfo() {
         assert_eq!(
-            redact_url("https://u:p@example.com/x"),
-            "https://example.com/x"
+            redact_url("https://user:pass@host.example/path?q=1"),
+            "https://host.example/path?q=1"
         );
-        assert_eq!(redact_url("https://example.com/x"), "https://example.com/x");
+        assert_eq!(redact_url("https://host.example/"), "https://host.example/");
         assert_eq!(redact_url("not a url"), "not a url");
     }
 }
