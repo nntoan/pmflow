@@ -79,12 +79,27 @@ fn secret_string_debug_redacts() {
     assert!(!debug.contains("supersecret123"));
 }
 
+/// Exercises the real OS keyring backend (macOS Security framework / Linux secret-service /
+/// Windows credential vault). `#[ignore]`d by default so CI without keychain access skips it.
+/// Run with: `cargo test -p pmflow-common --test secrets -- --ignored keyring_roundtrip`.
+///
+/// Uses a sentinel service name `Llm("smoketest-{pid}")` so it cannot collide with real user
+/// credentials in `pmflow.jira` / `pmflow.confluence` / `pmflow.bitbucket`.
+///
+/// REGRESSION GUARD: keyring 3.x requires explicit backend feature flags
+/// (`apple-native`, `windows-native`, `sync-secret-service`). Without them, set_password
+/// silently writes to a mock in-memory store and get_password fails in a fresh process.
+/// This test fails fast if the workspace ever drops those feature flags.
 #[test]
 #[ignore]
 fn keyring_roundtrip() {
     use pmflow_common::secrets::KeyringStore;
     let store = KeyringStore::new();
-    let svc = Service::Jira;
+    let svc = Service::Llm(format!("smoketest-{}", std::process::id()));
+    // PID suffix prevents collisions when multiple test processes run concurrently.
+    // Best-effort pre-clean in case a prior failed run left an entry.
+    let _ = store.delete(&svc);
+
     let cred = Credential::new("testuser".to_string(), "testpass_roundtrip".to_string());
     store.set(&svc, cred).unwrap();
     let got = store.get(&svc).unwrap();
