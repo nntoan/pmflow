@@ -624,6 +624,14 @@ pub fn run_setup_bitbucket_interactive(home_dir: PathBuf, clear: bool) -> Result
 
 pub fn run_setup_interactive(home_dir: PathBuf) -> Result<()> {
     use dialoguer::{theme::ColorfulTheme, Input, Select};
+    use std::io::IsTerminal;
+
+    if !std::io::stdin().is_terminal() {
+        return Err(anyhow::anyhow!(
+            "pmflow setup requires an interactive terminal (TTY). \
+             For automated provisioning use pmflow setup --config <file>."
+        ));
+    }
 
     println!("pmflow setup wizard — credentials → keyring, config → ~/.config/pmflow/local.yaml");
     println!();
