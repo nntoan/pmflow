@@ -33,6 +33,19 @@ fn redact_auth_headers(headers: &HeaderMap) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Strip userinfo (user:password@) from a URL before logging.
+/// Prevents credential leakage if a caller ever passes a URL containing embedded auth.
+fn redact_url(raw: &str) -> String {
+    match url::Url::parse(raw) {
+        Ok(mut u) => {
+            let _ = u.set_username("");
+            let _ = u.set_password(None);
+            u.to_string()
+        }
+        Err(_) => raw.to_string(),
+    }
+}
+
 pub struct ReadOnlyHttpClient {
     inner: ClientWithMiddleware,
     semaphore: Arc<Semaphore>,
@@ -89,7 +102,8 @@ impl ReadOnlyHttpClient {
             .map_err(|e| anyhow!("semaphore closed: {e}"))?;
 
         let redacted = redact_auth_headers(&headers);
-        debug!(method = "GET", url, ?redacted, "sending request");
+        let log_url = redact_url(url);
+        debug!(method = "GET", url = %log_url, ?redacted, "sending request");
 
         let start = std::time::Instant::now();
         let resp = self
@@ -102,7 +116,7 @@ impl ReadOnlyHttpClient {
 
         let status = resp.status().as_u16();
         let latency_ms = start.elapsed().as_millis();
-        debug!(method = "GET", url, status, latency_ms, "response received");
+        debug!(method = "GET", url = %log_url, status, latency_ms, "response received");
 
         Ok(resp)
     }
@@ -135,7 +149,8 @@ impl ReadOnlyHttpClient {
             .map_err(|e| anyhow!("semaphore closed: {e}"))?;
 
         let redacted = redact_auth_headers(&headers);
-        debug!(method = "GET", url, ?redacted, "sending request with query");
+        let log_url = redact_url(url);
+        debug!(method = "GET", url = %log_url, ?redacted, "sending request with query");
 
         let start = std::time::Instant::now();
         let resp = self
@@ -149,7 +164,7 @@ impl ReadOnlyHttpClient {
 
         let status = resp.status().as_u16();
         let latency_ms = start.elapsed().as_millis();
-        debug!(method = "GET", url, status, latency_ms, "response received");
+        debug!(method = "GET", url = %log_url, status, latency_ms, "response received");
 
         Ok(resp)
     }
@@ -182,7 +197,8 @@ impl WebhookHttpClient {
         body: &B,
     ) -> Result<T> {
         let redacted = redact_auth_headers(&headers);
-        debug!(method = "POST", url, ?redacted, "sending webhook request");
+        let log_url = redact_url(url);
+        debug!(method = "POST", url = %log_url, ?redacted, "sending webhook request");
 
         let body_bytes = serde_json::to_vec(body).context("serializing POST body")?;
         let resp = self
@@ -208,5 +224,20 @@ impl WebhookHttpClient {
 impl Default for WebhookHttpClient {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::redact_url;
+
+    #[test]
+    fn redact_url_strips_userinfo() {
+        assert_eq!(
+            redact_url("https://u:p@example.com/x"),
+            "https://example.com/x"
+        );
+        assert_eq!(redact_url("https://example.com/x"), "https://example.com/x");
+        assert_eq!(redact_url("not a url"), "not a url");
     }
 }
